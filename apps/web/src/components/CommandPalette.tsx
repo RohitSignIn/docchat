@@ -85,14 +85,14 @@ export function CommandPalette({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-start justify-center bg-stone-900/30 p-4 pt-[12vh] backdrop-blur-[2px]"
+      className="fixed inset-0 z-50 flex items-start justify-center bg-black/30 p-4 pt-[12vh] backdrop-blur-[2px]"
       onMouseDown={onClose}
     >
       <div
         role="dialog"
         aria-label="Search"
         onMouseDown={(e) => e.stopPropagation()}
-        className="w-full max-w-xl overflow-hidden rounded-2xl border border-stone-200 bg-white shadow-2xl"
+        className="w-full max-w-xl overflow-hidden rounded-2xl border border-stone-200 bg-surface shadow-2xl"
       >
         <div className="flex items-center gap-3 border-b border-stone-100 px-4">
           <Icon name="search" className="h-5 w-5 text-stone-400" />

@@ -44,6 +44,9 @@ const paths = {
     "M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5",
   chevron: "M6 9l6 6 6-6",
   selector: "M8 9l4-4 4 4M16 15l-4 4-4-4",
+  sun: "M12 17a5 5 0 1 0 0-10 5 5 0 0 0 0 10ZM12 1.5v2M12 20.5v2M4.6 4.6 6 6M18 18l1.4 1.4M1.5 12h2M20.5 12h2M4.6 19.4 6 18M18 6l1.4-1.4",
+  moon: "M20.5 14.5A8.5 8.5 0 0 1 9.5 3.5a8.5 8.5 0 1 0 11 11Z",
+  monitor: "M3 4.5h18v12H3zM8 20.5h8M12 16.5v4",
   search: "M21 21l-4.3-4.3M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14Z",
   stop: "M7 7h10v10H7z",
   sparkle:
@@ -85,7 +88,7 @@ const variants: Record<Variant, string> = {
   primary:
     "bg-indigo-600 text-white shadow-sm hover:bg-indigo-700 disabled:bg-indigo-300",
   secondary:
-    "border border-stone-300 bg-white text-stone-800 hover:border-stone-500 hover:bg-stone-50",
+    "border border-stone-200 bg-surface text-stone-800 shadow-sm hover:border-stone-300 hover:bg-stone-50",
   ghost: "text-stone-600 hover:bg-stone-100 hover:text-stone-900",
   danger: "bg-red-600 text-white hover:bg-red-700",
 };
@@ -203,7 +206,7 @@ export function ActionsMenu({
       {open && (
         <div
           role="menu"
-          className={`absolute z-30 mt-1 min-w-48 overflow-hidden rounded-xl border border-stone-200 bg-white py-1 shadow-lg ${align === "right" ? "right-0" : "left-0"}`}
+          className={`absolute z-30 mt-1 min-w-48 overflow-hidden rounded-xl border border-stone-200 bg-surface py-1 shadow-lg ${align === "right" ? "right-0" : "left-0"}`}
         >
           {items.map((it) => (
             <button
@@ -312,7 +315,7 @@ export function UiProvider({ children }: { children: ReactNode }) {
 
       {dialog && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-stone-900/40 p-4"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4"
           onMouseDown={() => close(false)}
         >
           <form
@@ -324,7 +327,7 @@ export function UiProvider({ children }: { children: ReactNode }) {
               e.preventDefault();
               close(true);
             }}
-            className="w-full max-w-md rounded-2xl bg-white p-6 shadow-xl"
+            className="w-full max-w-md rounded-2xl bg-surface p-6 shadow-xl"
           >
             <h2
               id="dialog-title"
@@ -392,8 +395,8 @@ export function UiProvider({ children }: { children: ReactNode }) {
               t.kind === "error"
                 ? "bg-red-50 text-red-800 ring-red-200"
                 : t.kind === "success"
-                  ? "bg-white text-stone-800 ring-stone-200"
-                  : "bg-white text-stone-800 ring-stone-200"
+                  ? "bg-surface text-stone-800 ring-stone-200"
+                  : "bg-surface text-stone-800 ring-stone-200"
             }`}
           >
             <Icon

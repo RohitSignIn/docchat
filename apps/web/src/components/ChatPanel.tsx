@@ -147,7 +147,7 @@ function Passage({ c }: { c: Citation }) {
     ref.current?.scrollIntoView({ block: "nearest" });
   }, []);
   return (
-    <div className="max-h-72 overflow-auto whitespace-pre-wrap border-t border-stone-200 bg-white px-4 py-3 font-mono text-xs leading-relaxed text-stone-700">
+    <div className="max-h-72 overflow-auto whitespace-pre-wrap border-t border-stone-200 bg-surface px-4 py-3 font-mono text-xs leading-relaxed text-stone-700">
       {at < 0 ? (
         c.snippet
       ) : (
@@ -185,7 +185,7 @@ function SourceCard({
       className={`overflow-hidden rounded-xl border bg-stone-50 transition ${open ? "border-indigo-300 ring-2 ring-indigo-100" : "border-stone-200"}`}
     >
       <button
-        className="flex w-full items-start gap-3 px-3 py-2.5 text-left text-sm hover:bg-stone-100/70"
+        className="flex w-full items-start gap-2.5 px-3 py-2.5 text-left text-sm hover:bg-stone-100/70 sm:gap-3"
         onClick={toggle}
         aria-expanded={open}
       >
@@ -211,7 +211,14 @@ function SourceCard({
           )}
         </span>
         <span className="mt-0.5 shrink-0 text-xs font-medium text-indigo-600">
-          {open ? "Hide" : "View passage"}
+          {open ? (
+            "Hide"
+          ) : (
+            <>
+              <span className="hidden sm:inline">View passage</span>
+              <span className="sm:hidden">View</span>
+            </>
+          )}
         </span>
       </button>
       {c.suspicious && (
@@ -223,7 +230,7 @@ function SourceCard({
       {open && (
         <>
           <Passage c={c} />
-          <div className="flex justify-end border-t border-stone-200 bg-white px-3 py-1.5">
+          <div className="flex justify-end border-t border-stone-200 bg-surface px-3 py-1.5">
             <button
               onClick={() => onOpenDoc(c)}
               className="inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs font-medium text-indigo-600 hover:bg-indigo-50"
@@ -361,7 +368,7 @@ function CopyButton({ m }: { m: Message }) {
 
 function BotAvatar() {
   return (
-    <div className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-indigo-600 text-white shadow-sm">
+    <div className="mt-0.5 hidden h-8 w-8 shrink-0 items-center justify-center rounded-full bg-indigo-600 text-white shadow-sm sm:flex">
       <Icon name="sparkle" className="h-4 w-4" />
     </div>
   );
@@ -370,7 +377,7 @@ function BotAvatar() {
 function Progress({ stage }: { stage: Stage | null }) {
   const at = STAGES.indexOf(stage?.stage ?? "searching");
   return (
-    <div className="rounded-2xl border border-stone-200 bg-white px-4 py-3 shadow-sm">
+    <div className="rounded-2xl border border-stone-200 bg-surface px-4 py-3 shadow-sm">
       <div className="flex items-center gap-2 text-sm text-stone-700">
         <span className="relative flex h-2.5 w-2.5">
           <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-indigo-400 opacity-75" />
@@ -433,7 +440,7 @@ function AssistantMessage({
     );
   } else {
     body = (
-      <div className="rounded-2xl border border-stone-200 bg-white px-5 py-4 shadow-sm">
+      <div className="rounded-2xl border border-stone-200 bg-surface px-5 py-4 shadow-sm">
         <AnswerText
           text={m.content}
           onCite={(n) => {
@@ -521,8 +528,11 @@ function Welcome({
   const prompts = quickPrompts(scoped.length ? scoped : ready);
   return (
     <div className="flex min-h-full flex-col items-center justify-center px-4 py-10">
-      <h1 className="text-center text-3xl font-semibold tracking-tight text-stone-900 sm:text-4xl">
-        {greeting()}, {name} <span aria-hidden>👋</span>
+      <h1 className="text-center text-2xl font-semibold tracking-tight text-stone-900 sm:text-4xl">
+        {greeting()},{" "}
+        <span className="whitespace-nowrap">
+          {name} <span aria-hidden>👋</span>
+        </span>
       </h1>
       <p className="mt-3 max-w-md text-center text-[15px] leading-6 text-stone-500">
         Ask anything about your documents. Every answer cites its sources, and
@@ -540,7 +550,7 @@ function Welcome({
                 key={doc.id + q}
                 onClick={() => onAsk(q)}
                 title={`From ${doc.name}`}
-                className="inline-flex max-w-full items-center gap-2 rounded-full border border-stone-200 bg-white px-3.5 py-2 text-left text-sm text-stone-700 shadow-sm transition hover:border-indigo-300 hover:text-indigo-700 hover:shadow focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
+                className="inline-flex max-w-full items-center gap-2 rounded-full border border-stone-200 bg-surface px-3.5 py-2 text-left text-sm text-stone-700 shadow-sm transition hover:border-indigo-300 hover:text-indigo-700 hover:shadow focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
               >
                 <Icon
                   name="sparkle"
@@ -604,10 +614,10 @@ function ScopePicker({
         onClick={() => setOpen(!open)}
         aria-haspopup="listbox"
         aria-expanded={open}
-        className={`inline-flex h-8 max-w-56 items-center gap-1.5 rounded-lg border px-2.5 text-xs font-medium transition disabled:opacity-50 ${
+        className={`inline-flex h-8 min-w-0 max-w-40 items-center sm:max-w-56 gap-1.5 rounded-lg border px-2.5 text-xs font-medium transition disabled:opacity-50 ${
           scoped.length
             ? "border-indigo-200 bg-indigo-50 text-indigo-700"
-            : "border-stone-200 bg-white text-stone-600 hover:border-stone-300"
+            : "border-stone-200 bg-surface text-stone-600 hover:border-stone-300"
         }`}
       >
         <Icon name="layers" className="h-3.5 w-3.5 shrink-0" />
@@ -615,7 +625,7 @@ function ScopePicker({
         <Icon name="chevron" className="h-3.5 w-3.5 shrink-0" />
       </button>
       {open && (
-        <div className="absolute bottom-full left-0 z-30 mb-2 w-72 overflow-hidden rounded-xl border border-stone-200 bg-white shadow-lg">
+        <div className="absolute bottom-full left-0 z-30 mb-2 w-72 overflow-hidden rounded-xl border border-stone-200 bg-surface shadow-lg">
           <div className="border-b border-stone-100 px-3 py-2 text-xs text-stone-500">
             Search these documents when answering
           </div>
@@ -730,7 +740,7 @@ function Composer({
         e.preventDefault();
         if (!busy) onSubmit(value);
       }}
-      className={`overflow-visible rounded-2xl border bg-white transition focus-within:border-indigo-300 focus-within:ring-4 focus-within:ring-indigo-100 ${
+      className={`@container overflow-visible rounded-2xl border bg-surface transition focus-within:border-indigo-300 focus-within:ring-4 focus-within:ring-indigo-100 ${
         hero
           ? "border-stone-200 shadow-[0_8px_30px_rgb(0,0,0,0.06)]"
           : "border-stone-300 shadow-sm"
@@ -770,7 +780,7 @@ function Composer({
           type="button"
           onClick={onAttach}
           title="Upload a document"
-          className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-stone-200 bg-white px-2.5 text-xs font-medium text-stone-600 hover:border-stone-300 hover:text-stone-900"
+          className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-stone-200 bg-surface px-2.5 text-xs font-medium text-stone-600 hover:border-stone-300 hover:text-stone-900"
         >
           <Icon name="paperclip" className="h-3.5 w-3.5" /> Attach
         </button>
@@ -779,7 +789,7 @@ function Composer({
           selected={selected}
           setSelected={setSelected}
         />
-        <span className="ml-auto hidden whitespace-nowrap text-[11px] text-stone-400 xl:inline">
+        <span className="ml-auto hidden whitespace-nowrap text-[11px] text-stone-400 @2xl:inline">
           <kbd className="font-sans">Enter</kbd> to send ·{" "}
           <kbd className="font-sans">Shift+Enter</kbd> new line
         </span>
@@ -788,7 +798,7 @@ function Composer({
             type="button"
             onClick={onStop}
             title="Stop waiting for this answer"
-            className="ml-auto inline-flex h-9 items-center gap-1.5 rounded-xl bg-stone-900 px-3 text-sm font-medium text-white hover:bg-stone-700 xl:ml-0"
+            className="ml-auto inline-flex h-9 shrink-0 items-center gap-1.5 rounded-xl bg-stone-900 px-3 text-sm font-medium text-white hover:bg-stone-700 @2xl:ml-0 dark:bg-stone-300 dark:text-stone-900 dark:hover:bg-stone-400"
           >
             <Icon name="stop" className="h-3.5 w-3.5" /> Stop
           </button>
@@ -797,9 +807,10 @@ function Composer({
             disabled={!value.trim() || !!disabledReason}
             aria-label="Send question"
             title="Send (Enter)"
-            className="ml-auto inline-flex h-9 items-center gap-1.5 rounded-xl bg-indigo-600 px-3.5 text-sm font-medium text-white shadow-sm hover:bg-indigo-700 disabled:bg-stone-200 disabled:text-stone-400 disabled:shadow-none xl:ml-0"
+            className="ml-auto inline-flex h-9 shrink-0 items-center gap-1.5 rounded-xl bg-indigo-600 px-2.5 text-sm sm:px-3.5 font-medium text-white shadow-sm hover:bg-indigo-700 disabled:bg-stone-200 disabled:text-stone-400 disabled:shadow-none @2xl:ml-0"
           >
-            Send <Icon name="arrowUp" className="h-4 w-4" />
+            <span className="hidden sm:inline">Send</span>
+            <Icon name="arrowUp" className="h-4 w-4" />
           </button>
         )}
       </div>
@@ -967,7 +978,7 @@ export function ChatPanel({
           {messages.map((m) =>
             m.role === "user" ? (
               <div key={m.id} className="flex flex-col items-end">
-                <div className="max-w-[85%] whitespace-pre-wrap rounded-2xl rounded-br-md bg-stone-900 px-4 py-2.5 text-[15px] leading-6 text-white shadow-sm">
+                <div className="max-w-[85%] whitespace-pre-wrap rounded-2xl rounded-br-md bg-stone-900 px-4 py-2.5 text-[15px] leading-6 text-white shadow-sm dark:bg-stone-200 dark:text-stone-900">
                   {m.content}
                 </div>
                 <span className="mt-1 text-xs text-stone-400">

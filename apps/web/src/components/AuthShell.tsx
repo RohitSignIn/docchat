@@ -53,7 +53,7 @@ export function AuthShell({
             Your documents. Your answers.
           </div>
         </div>
-        <div className="rounded-2xl border border-stone-200 bg-white p-7 shadow-[0_8px_30px_rgb(0,0,0,0.05)] sm:p-8">
+        <div className="rounded-2xl border border-stone-200 bg-surface p-7 shadow-[0_8px_30px_rgb(0,0,0,0.05)] sm:p-8">
           <h1 className="text-xl font-semibold tracking-tight text-stone-900">
             {title}
           </h1>
@@ -134,7 +134,7 @@ export function Field({
           autoFocus={autoFocus}
           aria-invalid={!!error}
           aria-describedby={error || hint ? `${id}-msg` : undefined}
-          className={`h-11 w-full rounded-lg border bg-white px-3 text-[15px] outline-none transition placeholder:text-stone-400 hover:border-stone-400 focus:ring-4 ${
+          className={`h-11 w-full rounded-lg border bg-surface px-3 text-[15px] outline-none transition placeholder:text-stone-400 hover:border-stone-400 focus:ring-4 ${
             isPassword ? "pr-11" : ""
           } ${error ? "border-red-400 focus:border-red-500 focus:ring-red-100" : "border-stone-300 focus:border-indigo-500 focus:ring-indigo-100"}`}
         />
@@ -226,7 +226,7 @@ export function GoogleButton({
     <>
       <a
         href={`${providers.appUrl ?? ""}/api/auth/google`}
-        className="flex h-11 w-full items-center justify-center gap-2.5 rounded-lg border border-stone-300 bg-white text-sm font-medium text-stone-800 transition hover:border-stone-400 hover:bg-stone-50 focus:outline-none focus-visible:ring-4 focus-visible:ring-indigo-100"
+        className="flex h-11 w-full items-center justify-center gap-2.5 rounded-lg border border-stone-300 bg-surface text-sm font-medium text-stone-800 transition hover:border-stone-400 hover:bg-stone-50 focus:outline-none focus-visible:ring-4 focus-visible:ring-indigo-100"
       >
         <svg viewBox="0 0 48 48" className="h-[18px] w-[18px]" aria-hidden>
           <path

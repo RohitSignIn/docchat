@@ -1,8 +1,86 @@
 @import "tailwindcss";
 
+/* `dark:` utilities apply when <html> has the .dark class (set before paint by the script in layout.tsx). */
+@custom-variant dark (&:where(.dark, .dark *));
+
 @theme inline {
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
+}
+
+@theme {
+  /* raised surfaces (cards, menus, inputs); white in light mode */
+  --color-surface: #ffffff;
+}
+
+/*
+ * Dark theme. The UI is written with the stone/indigo scale; in dark mode the neutral scale is
+ * inverted (stone-100 page → near-black, stone-900 text → near-white) and the light tints used for
+ * badges and highlights become deep tints with light text. Saturated mid tones (indigo-600 buttons,
+ * red-600) stay as they are so white text on them keeps its contrast.
+ */
+html.dark {
+  color-scheme: dark;
+
+  --color-surface: #1c1c1f;
+
+  --color-stone-50: #212124;
+  --color-stone-100: #141416;
+  --color-stone-200: #2e2e33;
+  --color-stone-300: #3d3d43;
+  --color-stone-400: #7c7c85;
+  --color-stone-500: #a0a0a8;
+  --color-stone-600: #b9b9c0;
+  --color-stone-700: #d2d2d8;
+  --color-stone-800: #e4e4e9;
+  --color-stone-900: #f3f3f6;
+
+  --color-indigo-50: #1f1d3d;
+  --color-indigo-100: #29264f;
+  --color-indigo-200: #36316b;
+  --color-indigo-300: #4c46a3;
+  --color-indigo-400: #8b8ff8;
+  --color-indigo-500: #8b8ff8;
+  --color-indigo-700: #b4bcfd;
+  --color-indigo-800: #c9cffe;
+  --color-indigo-900: #e2e6ff;
+
+  --color-red-50: #2c1517;
+  --color-red-100: #3b1b1e;
+  --color-red-200: #5c272b;
+  --color-red-700: #fca5a5;
+  --color-red-800: #fecaca;
+
+  --color-amber-50: #2a2113;
+  --color-amber-100: #3a2d16;
+  --color-amber-200: #5c461b;
+  --color-amber-700: #fcd34d;
+  --color-amber-800: #fde68a;
+  --color-amber-900: #fef3c7;
+  --color-amber-950: #fffbeb;
+
+  --color-green-50: #11251b;
+  --color-green-200: #1f4a33;
+  --color-green-700: #86efac;
+  --color-green-800: #bbf7d0;
+
+  --color-blue-50: #121f33;
+  --color-blue-200: #1f3b5f;
+  --color-blue-800: #bfdbfe;
+}
+
+/* indigo-600 stays a button colour in dark mode; as text it needs to be lighter to read */
+html.dark .text-indigo-600 {
+  color: #a5adfc;
+}
+html.dark .text-red-600 {
+  color: #f87171;
+}
+html.dark .text-green-600 {
+  color: #4ade80;
+}
+html.dark .text-blue-600 {
+  color: #60a5fa;
 }
 
 body {
@@ -12,5 +90,5 @@ body {
 /* thin, quiet scrollbars in panels */
 * {
   scrollbar-width: thin;
-  scrollbar-color: #d6d3d1 transparent;
+  scrollbar-color: var(--color-stone-300) transparent;
 }

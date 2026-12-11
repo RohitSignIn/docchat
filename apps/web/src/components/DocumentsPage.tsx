@@ -50,7 +50,7 @@ function Segmented<T extends string>({
         <button
           key={o.v}
           onClick={() => onChange(o.v)}
-          className={`rounded-md px-2.5 py-1 font-medium transition ${value === o.v ? "bg-white text-stone-900 shadow-sm" : "text-stone-500 hover:text-stone-800"}`}
+          className={`rounded-md px-2.5 py-1 font-medium transition ${value === o.v ? "bg-surface text-stone-900 shadow-sm" : "text-stone-500 hover:text-stone-800"}`}
         >
           {o.label}
           {o.n !== undefined && (
@@ -140,7 +140,7 @@ export function DocumentsPage({
         </div>
 
         <div className="mt-6 flex flex-wrap items-center gap-3">
-          <label className="flex min-w-60 flex-1 items-center gap-2 rounded-xl border border-stone-200 bg-white px-3 py-2 text-sm shadow-sm focus-within:border-indigo-400 focus-within:ring-4 focus-within:ring-indigo-100">
+          <label className="flex min-w-60 flex-1 items-center gap-2 rounded-xl border border-stone-200 bg-surface px-3 py-2 text-sm shadow-sm focus-within:border-indigo-400 focus-within:ring-4 focus-within:ring-indigo-100">
             <Icon name="search" className="h-4 w-4 text-stone-400" />
             <input
               value={query}
@@ -192,7 +192,7 @@ export function DocumentsPage({
           {actions.uploading.map((name, i) => (
             <li
               key={name + i}
-              className="flex items-center gap-4 rounded-2xl border border-stone-200 bg-white px-4 py-3.5 opacity-80"
+              className="flex items-center gap-4 rounded-2xl border border-stone-200 bg-surface px-4 py-3.5 opacity-80"
             >
               <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-stone-100">
                 <span className="h-4 w-4 animate-spin rounded-full border-2 border-stone-300 border-t-indigo-600" />
@@ -212,7 +212,7 @@ export function DocumentsPage({
             <li>
               <button
                 onClick={() => actions.pickFile(null)}
-                className="flex w-full flex-col items-center rounded-2xl border-2 border-dashed border-stone-300 bg-white px-6 py-14 text-center hover:border-indigo-400 hover:bg-indigo-50/30"
+                className="flex w-full flex-col items-center rounded-2xl border-2 border-dashed border-stone-300 bg-surface px-6 py-14 text-center hover:border-indigo-400 hover:bg-indigo-50/30"
               >
                 <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-indigo-50 text-indigo-600">
                   <Icon name="upload" className="h-6 w-6" />
@@ -240,9 +240,9 @@ export function DocumentsPage({
             return (
               <li
                 key={d.id}
-                className={`group rounded-2xl border bg-white px-4 py-3.5 shadow-sm transition ${isSel ? "border-indigo-300 ring-2 ring-indigo-100" : "border-stone-200 hover:border-stone-300 hover:shadow"}`}
+                className={`group rounded-2xl border bg-surface px-3 py-3 shadow-sm sm:px-4 sm:py-3.5 transition ${isSel ? "border-indigo-300 ring-2 ring-indigo-100" : "border-stone-200 hover:border-stone-300 hover:shadow"}`}
               >
-                <div className="flex items-center gap-4">
+                <div className="flex items-center gap-3 sm:gap-4">
                   <span
                     className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-[10px] font-bold ${KIND_STYLE[k]}`}
                   >
@@ -255,7 +255,7 @@ export function DocumentsPage({
                     title={cur ? "Open document" : undefined}
                   >
                     <div className="flex flex-wrap items-center gap-2">
-                      <span className="truncate text-sm font-semibold text-stone-900 group-hover:text-indigo-700">
+                      <span className="line-clamp-2 text-sm font-semibold text-stone-900 [overflow-wrap:anywhere] group-hover:text-indigo-700 sm:line-clamp-1">
                         {d.name}
                       </span>
                       <StatusBadge d={d} />
@@ -282,15 +282,18 @@ export function DocumentsPage({
                       />
                       In chat scope
                     </label>
-                    <Button
-                      size="sm"
-                      variant="ghost"
-                      icon="book"
-                      disabled={!cur}
-                      onClick={() => onOpen(d)}
-                    >
-                      Open
-                    </Button>
+                    {/* on phones the row itself opens the document */}
+                    <span className="hidden sm:block">
+                      <Button
+                        size="sm"
+                        variant="ghost"
+                        icon="book"
+                        disabled={!cur}
+                        onClick={() => onOpen(d)}
+                      >
+                        Open
+                      </Button>
+                    </span>
                     <ActionsMenu
                       label={`Actions for ${d.name}`}
                       items={[

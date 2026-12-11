@@ -263,10 +263,10 @@ export default function Home() {
       {drawer && (
         <div className="fixed inset-0 z-40 md:hidden">
           <div
-            className="absolute inset-0 bg-stone-900/40"
+            className="absolute inset-0 bg-black/40"
             onClick={() => setDrawer(false)}
           />
-          <aside className="absolute inset-y-0 left-0 shadow-xl">
+          <aside className="absolute inset-y-0 left-0 bg-stone-100 shadow-xl">
             <Sidebar
               {...sidebarProps}
               collapsed={false}
@@ -278,7 +278,7 @@ export default function Home() {
       )}
 
       {/* main card */}
-      <main className="flex min-w-0 flex-1 flex-col overflow-hidden bg-white md:my-2 md:mr-2 md:rounded-2xl md:border md:border-stone-200 md:shadow-sm">
+      <main className="flex min-w-0 flex-1 flex-col overflow-hidden bg-surface md:my-2 md:mr-2 md:rounded-2xl md:border md:border-stone-200 md:shadow-sm">
         <header className="flex h-14 shrink-0 items-center gap-3 border-b border-stone-100 px-4 sm:px-5">
           <button
             className="rounded-lg p-1.5 text-stone-600 hover:bg-stone-100 md:hidden"
@@ -305,23 +305,25 @@ export default function Home() {
             )}
           </div>
           {view === "documents" ? (
-            <Button size="sm" icon="chat" onClick={() => setView("chat")}>
-              Back to chat
+            <Button icon="chat" className="h-9 shrink-0" onClick={() => setView("chat")}>
+              <span className="hidden sm:inline">Back to chat</span>
+              <span className="sm:hidden">Chat</span>
             </Button>
           ) : (
             <Button
-              variant="primary"
-              size="sm"
               icon="plus"
+              className="h-9 shrink-0"
+              title="New chat (start a fresh conversation)"
+              aria-label="New chat"
               onClick={() => selectConversation(null)}
             >
-              New chat
+              <span className="hidden sm:inline">New chat</span>
             </Button>
           )}
         </header>
 
         <div className="flex min-h-0 flex-1">
-          <div className={`min-w-0 flex-1 ${viewer ? "hidden lg:block" : ""}`}>
+          <div className={`min-w-0 flex-1 ${viewer ? "hidden xl:block" : ""}`}>
             {view === "documents" ? (
               <DocumentsPage
                 docs={docs}
@@ -353,14 +355,14 @@ export default function Home() {
                 aria-orientation="vertical"
                 aria-label="Resize document viewer"
                 onPointerDown={startResize}
-                className="hidden w-1.5 shrink-0 cursor-col-resize bg-stone-100 transition hover:bg-indigo-200 lg:block"
+                className="hidden w-1.5 shrink-0 cursor-col-resize bg-stone-100 transition hover:bg-indigo-200 xl:block"
               />
               <div
-                className="min-w-0 flex-1 border-l border-stone-200 lg:flex-none"
-                style={{ width: undefined }}
+                // side by side only when there's room; the chat column keeps at least 440px
+                className="min-w-0 flex-1 border-l border-stone-200 xl:max-w-[calc(100%-440px)] xl:flex-none"
               >
                 <div
-                  className="h-full lg:w-[var(--vw)]"
+                  className="h-full xl:w-[var(--vw)] xl:max-w-full"
                   style={{ ["--vw" as string]: `${viewerWidth}px` }}
                 >
                   <DocumentViewer

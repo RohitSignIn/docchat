@@ -25,7 +25,7 @@ function group(iso: string) {
 }
 
 const kbd =
-  "rounded border border-stone-200 bg-white px-1 font-sans text-[10px] font-medium text-stone-400";
+  "rounded border border-stone-200 bg-surface px-1 font-sans text-[10px] font-medium text-stone-400";
 
 function NavItem({
   icon,
@@ -52,7 +52,7 @@ function NavItem({
       aria-current={active ? "page" : undefined}
       className={`group relative flex w-full items-center gap-3 rounded-lg text-sm transition focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 ${
         collapsed ? "h-10 justify-center" : "px-2.5 py-2"
-      } ${active ? "bg-white font-medium text-stone-900 shadow-sm ring-1 ring-stone-200" : "text-stone-600 hover:bg-stone-200/60 hover:text-stone-900"}`}
+      } ${active ? "bg-surface font-medium text-stone-900 shadow-sm ring-1 ring-stone-200" : "text-stone-600 hover:bg-stone-200/60 hover:text-stone-900"}`}
     >
       <Icon
         name={icon}
@@ -66,7 +66,7 @@ function NavItem({
       )}
       {!collapsed && hint && <kbd className={kbd}>{hint}</kbd>}
       {collapsed && (
-        <span className="pointer-events-none absolute left-full z-40 ml-2 hidden whitespace-nowrap rounded-md bg-stone-900 px-2 py-1 text-xs text-white group-hover:block">
+        <span className="pointer-events-none absolute left-full z-40 ml-2 hidden whitespace-nowrap rounded-md bg-stone-900 px-2 py-1 text-xs text-white group-hover:block dark:bg-stone-300 dark:text-stone-900">
           {label}
           {hint ? ` · ${hint}` : ""}
         </span>
@@ -199,7 +199,7 @@ export function Sidebar({
       ) : (
         <button
           onClick={onSearch}
-          className="mb-3 flex w-full items-center gap-2 rounded-lg border border-stone-200 bg-white px-2.5 py-2 text-sm text-stone-500 shadow-sm hover:border-stone-300 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
+          className="mb-3 flex w-full items-center gap-2 rounded-lg border border-stone-200 bg-surface px-2.5 py-2 text-sm text-stone-500 shadow-sm hover:border-stone-300 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
         >
           <Icon name="search" className="h-4 w-4" />
           <span className="flex-1 text-left">Search</span>
@@ -250,7 +250,7 @@ export function Sidebar({
                 <div
                   className={`group flex items-center rounded-lg text-sm ${
                     c.id === activeId && view === "chat"
-                      ? "bg-white text-stone-900 shadow-sm ring-1 ring-stone-200"
+                      ? "bg-surface text-stone-900 shadow-sm ring-1 ring-stone-200"
                       : "text-stone-700 hover:bg-stone-200/60"
                   }`}
                 >

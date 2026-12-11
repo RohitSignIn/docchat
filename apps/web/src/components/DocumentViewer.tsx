@@ -116,7 +116,7 @@ export function DocumentViewer({
     target.cite && data && target.cite.version !== data.document.version;
 
   return (
-    <div className="flex h-full min-w-0 flex-col bg-white">
+    <div className="flex h-full min-w-0 flex-col bg-surface">
       <div className="flex items-center gap-2 border-b border-stone-200 px-4 py-2.5">
         <Icon name="book" className="h-4 w-4 shrink-0 text-indigo-600" />
         <div className="min-w-0 flex-1">
@@ -136,7 +136,7 @@ export function DocumentViewer({
         {pages.length > 1 && (
           <select
             aria-label="Jump to page"
-            className="rounded-lg border border-stone-300 bg-white px-2 py-1 text-xs text-stone-700 outline-none focus:border-indigo-500"
+            className="rounded-lg border border-stone-300 bg-surface px-2 py-1 text-xs text-stone-700 outline-none focus:border-indigo-500"
             value=""
             onChange={(e) =>
               document

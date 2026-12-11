@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { api } from "@/lib/api";
 import { Icon, useUi } from "./ui";
+import { setThemePref, useThemePref, type ThemePref } from "@/lib/theme";
 
 /** User card at the foot of the sidebar: who is signed in, sign out, and delete account. */
 export function AccountMenu({
@@ -95,7 +96,7 @@ export function AccountMenu({
         className={`group flex w-full items-center gap-2.5 rounded-xl text-left transition focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 ${
           compact
             ? "justify-center p-1 hover:bg-stone-200/60"
-            : `border bg-white p-2 shadow-sm ${open ? "border-indigo-300 ring-4 ring-indigo-100" : "border-stone-200 hover:border-stone-300 hover:shadow"}`
+            : `border bg-surface p-2 shadow-sm ${open ? "border-indigo-300 ring-4 ring-indigo-100" : "border-stone-200 hover:border-stone-300 hover:shadow"}`
         }`}
       >
         {avatar("h-9 w-9")}
@@ -126,7 +127,7 @@ export function AccountMenu({
           role="menu"
           aria-label="Account"
           onKeyDown={onMenuKey}
-          className={`absolute z-40 overflow-hidden rounded-xl border border-stone-200 bg-white p-1 shadow-xl ${
+          className={`absolute z-40 overflow-hidden rounded-xl border border-stone-200 bg-surface p-1 shadow-xl ${
             compact
               ? "bottom-0 left-full ml-3 w-64"
               : "bottom-full left-0 right-0 mb-2"
@@ -141,6 +142,8 @@ export function AccountMenu({
               <div className="truncate text-xs text-stone-500">{email}</div>
             </div>
           </div>
+          <div className="my-1 h-px bg-stone-100" />
+          <ThemeSwitch />
           <div className="my-1 h-px bg-stone-100" />
           <button
             role="menuitem"
@@ -163,6 +166,47 @@ export function AccountMenu({
           </button>
         </div>
       )}
+    </div>
+  );
+}
+
+const THEMES: { value: ThemePref; label: string; icon: "monitor" | "sun" | "moon" }[] = [
+  { value: "system", label: "System", icon: "monitor" },
+  { value: "light", label: "Light", icon: "sun" },
+  { value: "dark", label: "Dark", icon: "moon" },
+];
+
+/** Appearance: follow the browser preference (default), or force light or dark. */
+function ThemeSwitch() {
+  const pref = useThemePref();
+  return (
+    <div className="px-2.5 py-2">
+      <div className="mb-1.5 text-xs font-medium text-stone-500">Appearance</div>
+      <div
+        role="radiogroup"
+        aria-label="Appearance"
+        className="grid grid-cols-3 gap-1 rounded-lg bg-stone-100 p-1"
+      >
+        {THEMES.map((t) => {
+          const on = pref === t.value;
+          return (
+            <button
+              key={t.value}
+              role="radio"
+              aria-checked={on}
+              onClick={() => setThemePref(t.value)}
+              className={`flex items-center justify-center gap-1.5 rounded-md py-1.5 text-xs font-medium transition focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 ${
+                on
+                  ? "bg-surface text-stone-900 shadow-sm"
+                  : "text-stone-500 hover:text-stone-800"
+              }`}
+            >
+              <Icon name={t.icon} className="h-3.5 w-3.5" />
+              {t.label}
+            </button>
+          );
+        })}
+      </div>
     </div>
   );
 }
