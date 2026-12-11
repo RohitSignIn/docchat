@@ -1,0 +1,232 @@
+/**
+ * Turns an uploaded file into a flat list of "lines" that remember their page and whether they are
+ * part of a table. Tables are the hard part of PDFs: text extraction usually emits cells in reading
+ * order with no structure, so "Revenue 2023 4.1 2024 5.3" loses which number belongs to which year.
+ * We rebuild rows from glyph positions and keep cells separated with " | ".
+ */
+export type LineKind = "text" | "heading" | "table";
+export interface Line {
+  text: string;
+  page: number | null; // 1-based; null for formats without pages (docx/txt)
+  kind: LineKind;
+  tableId?: number; // consecutive table rows share an id
+}
+export interface ParsedDoc {
+  lines: Line[];
+  pageCount: number | null;
+  warnings: string[];
+}
+
+export class ParseError extends Error {}
+
+export const SUPPORTED = {
+  "application/pdf": "pdf",
+  "application/vnd.openxmlformats-officedocument.wordprocessingml.document": "docx",
+  "text/plain": "txt",
+  "text/markdown": "md",
+} as const;
+
+export function detectType(buf: Buffer, filename: string): "pdf" | "docx" | "txt" | "md" | null {
+  const ext = filename.toLowerCase().split(".").pop() ?? "";
+  // Trust magic bytes over the extension/mime the browser sent.
+  if (buf.subarray(0, 5).toString("latin1") === "%PDF-") return "pdf";
+  if (buf[0] === 0x50 && buf[1] === 0x4b && ext === "docx") return "docx";
+  if (ext === "txt" || ext === "md" || ext === "markdown" || ext === "csv") {
+    // Reject binary masquerading as text.
+    if (buf.subarray(0, 8000).includes(0)) return null;
+    return ext === "txt" || ext === "csv" ? "txt" : "md";
+  }
+  return null;
+}
+
+export async function parseFile(buf: Buffer, type: "pdf" | "docx" | "txt" | "md"): Promise<ParsedDoc> {
+  if (type === "pdf") return parsePdf(buf);
+  if (type === "docx") return parseDocx(buf);
+  return parseText(buf.toString("utf8"), type === "md");
+}
+
+// ---------------------------------------------------------------- PDF
+
+interface Glyph {
+  str: string;
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+}
+
+async function parsePdf(buf: Buffer): Promise<ParsedDoc> {
+  const pdfjs = await import("pdfjs-dist/legacy/build/pdf.mjs");
+  let doc;
+  try {
+    doc = await pdfjs.getDocument({
+      data: new Uint8Array(buf),
+      useSystemFonts: false,
+      enableXfa: false,
+      disableFontFace: true,
+      verbosity: 0,
+    }).promise;
+  } catch (e: any) {
+    if (e?.name === "PasswordException") throw new ParseError("This PDF is password-protected.");
+    throw new ParseError("Could not read this PDF (it may be corrupted).");
+  }
+
+  const lines: Line[] = [];
+  const warnings: string[] = [];
+  let tableSeq = 0;
+  let emptyPages = 0;
+
+  for (let p = 1; p <= doc.numPages; p++) {
+    const page = await doc.getPage(p);
+    const content = await page.getTextContent();
+    const glyphs: Glyph[] = [];
+    for (const it of content.items as any[]) {
+      if (typeof it.str !== "string" || !it.str.trim()) continue;
+      const [, , , d, e, f] = it.transform as number[];
+      glyphs.push({ str: it.str, x: e!, y: f!, w: it.width ?? 0, h: Math.abs(it.height || d || 10) });
+    }
+    page.cleanup();
+    if (glyphs.length === 0) {
+      emptyPages++;
+      continue;
+    }
+    const pageLines = groupIntoLines(glyphs);
+    const medianH = median(glyphs.map((g) => g.h));
+
+    let prevWasTable = false;
+    for (const row of pageLines) {
+      const { text, cells } = joinRow(row);
+      if (!text) continue;
+      const isTable = cells >= 3; // 3+ separated cells on one baseline => table row
+      if (isTable) {
+        if (!prevWasTable) tableSeq++;
+        lines.push({ text: `| ${text} |`, page: p, kind: "table", tableId: tableSeq });
+      } else {
+        const rowH = Math.max(...row.map((g) => g.h));
+        const heading = rowH > medianH * 1.25 && text.length < 120 && !/[.:;,]$/.test(text);
+        lines.push({ text, page: p, kind: heading ? "heading" : "text" });
+      }
+      prevWasTable = isTable;
+    }
+  }
+  await doc.cleanup();
+  await doc.loadingTask?.destroy?.();
+
+  if (emptyPages === doc.numPages) {
+    throw new ParseError("No extractable text found. This looks like a scanned/image-only PDF; OCR is not supported yet.");
+  }
+  if (emptyPages > 0) warnings.push(`${emptyPages} page(s) had no extractable text (images/scans are skipped).`);
+  return { lines, pageCount: doc.numPages, warnings };
+}
+
+function groupIntoLines(glyphs: Glyph[]): Glyph[][] {
+  // PDF y grows upward: sort top-to-bottom, then left-to-right.
+  const sorted = [...glyphs].sort((a, b) => b.y - a.y || a.x - b.x);
+  const rows: Glyph[][] = [];
+  for (const g of sorted) {
+    const row = rows[rows.length - 1];
+    const tol = Math.max(2, g.h * 0.5);
+    if (row && Math.abs(row[0]!.y - g.y) <= tol) row.push(g);
+    else rows.push([g]);
+  }
+  for (const r of rows) r.sort((a, b) => a.x - b.x);
+  return rows;
+}
+
+/** Joins glyphs on one baseline. Large horizontal gaps become cell separators. */
+export function joinRow(row: { str: string; x: number; w: number; h: number }[]): { text: string; cells: number } {
+  let out = "";
+  let cells = 1;
+  for (let i = 0; i < row.length; i++) {
+    const g = row[i]!;
+    if (i > 0) {
+      const prev = row[i - 1]!;
+      const gap = g.x - (prev.x + prev.w);
+      const charW = prev.w / Math.max(1, prev.str.length) || prev.h * 0.5;
+      if (gap > Math.max(charW * 2.5, prev.h * 1.2)) {
+        out += " | ";
+        cells++;
+      } else if (gap > charW * 0.25 && !out.endsWith(" ") && !g.str.startsWith(" ")) {
+        out += " ";
+      }
+    }
+    out += g.str;
+  }
+  return { text: out.replace(/\s+/g, " ").trim(), cells };
+}
+
+function median(xs: number[]) {
+  const s = [...xs].sort((a, b) => a - b);
+  return s[Math.floor(s.length / 2)] ?? 10;
+}
+
+// ---------------------------------------------------------------- DOCX
+
+async function parseDocx(buf: Buffer): Promise<ParsedDoc> {
+  const mammoth = await import("mammoth");
+  let html: string;
+  try {
+    html = (await mammoth.convertToHtml({ buffer: buf })).value;
+  } catch {
+    throw new ParseError("Could not read this Word document.");
+  }
+  const lines: Line[] = [];
+  let tableSeq = 0;
+  // mammoth emits simple, predictable HTML: <h1-6>, <p>, <ul>/<ol>/<li>, <table><tr><td>.
+  const blockRe = /<table>([\s\S]*?)<\/table>|<(h[1-6]|p|li)>([\s\S]*?)<\/\2>/g;
+  for (const m of html.matchAll(blockRe)) {
+    if (m[1] !== undefined) {
+      tableSeq++;
+      for (const tr of m[1].matchAll(/<tr>([\s\S]*?)<\/tr>/g)) {
+        const cells = [...tr[1]!.matchAll(/<t[dh][^>]*>([\s\S]*?)<\/t[dh]>/g)].map((c) => htmlText(c[1]!));
+        if (cells.some(Boolean)) lines.push({ text: `| ${cells.join(" | ")} |`, page: null, kind: "table", tableId: tableSeq });
+      }
+    } else {
+      const text = htmlText(m[3]!);
+      if (text) lines.push({ text: m[2] === "li" ? `- ${text}` : text, page: null, kind: m[2]!.startsWith("h") ? "heading" : "text" });
+    }
+  }
+  if (!lines.length) throw new ParseError("This Word document has no text.");
+  return { lines, pageCount: null, warnings: [] };
+}
+
+function htmlText(s: string) {
+  return s
+    .replace(/<br\s*\/?>/g, " ")
+    .replace(/<[^>]+>/g, "")
+    .replace(/&amp;/g, "&")
+    .replace(/&lt;/g, "<")
+    .replace(/&gt;/g, ">")
+    .replace(/&quot;/g, '"')
+    .replace(/&#39;/g, "'")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+// ---------------------------------------------------------------- TXT / MD
+
+function parseText(src: string, markdown: boolean): ParsedDoc {
+  const lines: Line[] = [];
+  let tableSeq = 0;
+  let prevTable = false;
+  for (const raw of src.replace(/\r\n?/g, "\n").split("\n")) {
+    const text = raw.trim();
+    if (!text) {
+      prevTable = false;
+      continue;
+    }
+    if (markdown && /^\|?\s*:?-{3,}/.test(text)) continue; // md table separator row
+    const isTable = text.startsWith("|") && text.endsWith("|");
+    if (isTable && !prevTable) tableSeq++;
+    const heading = markdown && /^#{1,6}\s/.test(text);
+    lines.push({
+      text: heading ? text.replace(/^#+\s*/, "") : text,
+      page: null,
+      kind: isTable ? "table" : heading ? "heading" : "text",
+      tableId: isTable ? tableSeq : undefined,
+    });
+    prevTable = isTable;
+  }
+  if (!lines.length) throw new ParseError("This file is empty.");
+  return { lines, pageCount: null, warnings: [] };
+}
