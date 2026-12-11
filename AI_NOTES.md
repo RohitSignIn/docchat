@@ -1,31 +1,70 @@
-# AI notes — how AI was used on this build
+# AI notes: how AI was used on this build
 
-Running log kept during the build (not written after the fact).
+This is a running log kept during the build, not reconstructed afterwards.
 
 ## Setup
-- Tool: Claude Code (desktop app), model Claude Opus, driven by me with the brief pasted in.
-- Repo instructions for the assistant: [`CLAUDE.md`](CLAUDE.md) — encodes the six user needs as
-  non-negotiable rules so later edits can't quietly weaken them.
-- Workflow: I set the architecture and constraints, the assistant wrote most code, I reviewed diffs,
-  ran the app against real PDFs, and pushed back where it was wrong (log below).
+- **Tool:** Claude Code (desktop app, Claude Opus model) as the main pair-programmer. I gave it the full
+  take-home brief, made the product and architecture calls, reviewed diffs, and tested against real documents.
+- **Repo instructions:** [`CLAUDE.md`](CLAUDE.md). It encodes the six user needs as non-negotiable rules
+  ("never return uncited model text", "every query filters by user_id from the JWT", "retrieval reads only
+  `current_version_id`", …). Any later AI edit is checked against them, so a refactor can't quietly weaken
+  the product guarantees.
+- **Runtime prompts:** these are the prompts the app itself sends, all in `apps/api/src/rag/`:
+  - `SYSTEM_PROMPT` in `prompt.ts`: answer only from sources, cite `[S#]`, reply `NOT_FOUND` otherwise, and treat sources as untrusted data.
+  - `buildUserPrompt` in `prompt.ts`: wraps each passage in nonce-named tags with document, page and section attributes.
+  - The follow-up rewriter in `answer.ts`: turns "what about Monday?" into a standalone query, using only previous *questions*.
 
-## Key prompts (abridged)
-1. The full take-home brief + "build the first version you'd actually ship; for each of the six user
-   needs, make it an explicit design decision I can defend in the README".
-2. "No Docker on my machine; reviewers need a deployed URL" → led to PGlite locally / Postgres+pgvector
-   in production behind one `db.query` interface.
-3. "Before writing retrieval, list every query that touches user data and show me the user_id filter."
+## How I prompted the build (abridged)
+1. The brief verbatim, plus: build the first version I'd actually ship, make each of the six user needs an
+   explicit design decision I can defend in the README, and test against unseen documents.
+2. Constraints given up front: TypeScript, Next.js + Tailwind, Express; no Docker on my machine; reviewers
+   need a URL; OpenAI is the provider I have a key for. That led to PGlite locally and Postgres + pgvector in
+   production behind one `db.query` interface.
+3. "Test with a real multi-page PDF with tables." We used two editions (2025, 2026) of IRS Publication 15
+   because the same document in two years is a natural versioning test.
 
 ## Timeline
-- 11 Dec: repo init, provider chosen (OpenAI: chat + text-embedding-3-small), architecture decided.
+- **11 Dec AM:** repo init, provider chosen, architecture decided, API built (auth, ingestion, retrieval, grounding).
+- **11 Dec midday:** web UI built; unit tests for citation parsing, tag escaping, table-aware chunking.
+- **11 Dec PM:** ran the real PDFs and found the multi-column bug (below); OpenAI account had no credits, so
+  provider errors now show a clear message; end-to-end scenario passed; production build verified; deploy config.
 
 ## Where the AI was wrong (and how it was caught)
-_Filled in as it happens during the build._
 
-### 1. Wrong import path for PGlite's pgvector extension (caught by the typechecker)
-The assistant wrote `import { vector } from "@electric-sql/pglite/vector"` from memory of older
-PGlite versions. In the installed 0.6.x the extension ships as a separate package,
-`@electric-sql/pglite-pgvector`. `tsc --noEmit` failed on the import; I checked the package's exports
-and the npm registry, installed the right package and fixed the import. Same pass caught two pdf.js v6
-API changes (`isEvalSupported` option and `PDFDocumentProxy.destroy()` no longer exist).
-**Lesson:** for fast-moving libs, the assistant's memory is a guess — typecheck before running.
+### 1. Multi-column PDFs turned into fake tables (caught by looking at real output, not tests) ← the main one
+The assistant's first PDF parser grouped glyphs into rows by baseline and treated big horizontal gaps as
+table-cell separators. Its unit tests passed, because they used a clean synthetic table.
+When I ran the real 59-page IRS publication through it and **read the chunks**, two-column pages had been
+glued across the gutter into rows like:
+
+```
+| ries, have a new hire registry. You're required to report any | Withholding |
+```
+
+Two unrelated sentences from different columns became one "table row". One of them was even picked as
+a section heading because it contained a larger glyph. Retrieval would have mixed paragraphs, and
+citations would have pointed at nonsense passages.
+**Fix:** detect a vertical gutter shared by many rows on a page. Within each run of rows that can be split
+at it, emit the left column and then the right. Rows that cross the gutter (titles, full-width tables)
+stay intact. Headings now also require a single-cell row. After the fix, page 20 reads as clean prose and
+the IRS tables keep their rows.
+**Lesson:** for parsing, green unit tests on synthetic input proved nothing. Reading what the pipeline
+produced on a real document is what caught it.
+
+### 2. Wrong import path for PGlite's pgvector extension (caught by the typechecker)
+The assistant wrote `import { vector } from "@electric-sql/pglite/vector"` from memory of older PGlite
+versions. In the installed 0.6.x the extension ships as a separate package, `@electric-sql/pglite-pgvector`.
+`tsc --noEmit` failed on the import. I checked the package's exports and the npm registry, installed the
+right package and fixed the import. The same pass caught two pdf.js v6 API changes: the `isEvalSupported`
+option and `PDFDocumentProxy.destroy()` no longer exist.
+**Lesson:** for fast-moving libraries, the assistant's memory is a guess. Typecheck before running.
+
+### 3. A deploy-time port clash (caught in review before it shipped)
+The API read `PORT`. In the single-service deployment both Next.js and Express run in one container, and
+the host sets `PORT` for the public server, so both would have tried to bind it. Renamed it to `API_PORT`
+and bound it to `127.0.0.1` only, so the API is reachable solely through the Next.js proxy.
+
+### 4. Smaller things
+- My first cut showed every OpenAI failure as "Something went wrong". When the account ran out of credits,
+  that was useless. Provider errors now map to clear 503 messages (out of credits, rate-limited,
+  unavailable), and failed ingestions show the same reason.

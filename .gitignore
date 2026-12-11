@@ -9,3 +9,4 @@ data/
 *.log
 .DS_Store
 test-docs/
+DEMO_SCRIPT.md
