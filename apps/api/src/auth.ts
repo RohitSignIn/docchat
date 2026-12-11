@@ -69,7 +69,12 @@ const resetLimiter = rateLimit({ windowMs: 15 * 60 * 1000, limit: 5, standardHea
 
 /** Which sign-in options this deployment has configured, so the UI only shows working ones. */
 authRouter.get("/providers", (_req, res) => {
-  res.json({ google: Boolean(config.GOOGLE_CLIENT_ID && config.GOOGLE_CLIENT_SECRET), emailReset: mailEnabled() || config.NODE_ENV !== "production" });
+  res.json({
+    google: Boolean(config.GOOGLE_CLIENT_ID && config.GOOGLE_CLIENT_SECRET),
+    emailReset: mailEnabled() || config.NODE_ENV !== "production",
+    // Google sign-in must start on the same address Google returns to (the state cookie is per address).
+    appUrl: config.APP_URL,
+  });
 });
 
 authRouter.post("/signup", authLimiter, async (req, res) => {

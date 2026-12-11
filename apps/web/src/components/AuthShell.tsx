@@ -7,6 +7,8 @@ import { Icon } from "./ui";
 export interface Providers {
   google: boolean;
   emailReset: boolean;
+  /** The canonical app address; Google sign-in starts there so its security cookie matches the return address. */
+  appUrl?: string;
 }
 
 /** Which sign-in options are configured on this deployment (Google, reset emails). */
@@ -223,7 +225,7 @@ export function GoogleButton({
   return (
     <>
       <a
-        href="/api/auth/google"
+        href={`${providers.appUrl ?? ""}/api/auth/google`}
         className="flex h-11 w-full items-center justify-center gap-2.5 rounded-lg border border-stone-300 bg-white text-sm font-medium text-stone-800 transition hover:border-stone-400 hover:bg-stone-50 focus:outline-none focus-visible:ring-4 focus-visible:ring-indigo-100"
       >
         <svg viewBox="0 0 48 48" className="h-[18px] w-[18px]" aria-hidden>
