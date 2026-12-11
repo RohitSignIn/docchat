@@ -4,6 +4,8 @@ import { useRef, useState } from "react";
 import { api, type Doc } from "@/lib/api";
 
 const ACCEPT = ".pdf,.docx,.txt,.md,.markdown,.csv";
+// Hosted on serverless functions, request bodies are capped (Vercel: 4.5 MB); check before sending.
+const MAX_MB = Number(process.env.NEXT_PUBLIC_MAX_UPLOAD_MB ?? 20);
 
 function fmtSize(b: number) {
   return b > 1e6 ? `${(b / 1e6).toFixed(1)} MB` : `${Math.max(1, Math.round(b / 1e3))} KB`;
@@ -31,6 +33,10 @@ export function DocumentsPanel({
     setNotice(null);
     try {
       for (const file of Array.from(files)) {
+        if (file.size > MAX_MB * 1024 * 1024) {
+          setNotice({ kind: "error", text: `"${file.name}" is ${fmtSize(file.size)}; the limit is ${MAX_MB} MB.` });
+          continue;
+        }
         const form = new FormData();
         form.append("file", file);
         if (into) form.append("documentId", into.id);

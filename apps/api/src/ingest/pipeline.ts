@@ -1,4 +1,5 @@
 import { createHash } from "node:crypto";
+import { waitUntil } from "@vercel/functions";
 import { db, toVector } from "../db.js";
 import { embed, providerErrorMessage } from "../llm.js";
 import { parseFile, ParseError } from "./parse.js";
@@ -74,8 +75,9 @@ export async function startIngest(args: {
   });
 
   if (res.outcome === "processing") {
-    // Fire-and-forget: the file buffer lives only in memory for the duration of processing.
-    void processVersion(userId, res.documentId, res.versionId!, buf, type);
+    // Runs after the response is sent. The file buffer lives only in memory for the duration of processing.
+    // On serverless (Vercel), waitUntil keeps the function alive until indexing finishes; locally it's a no-op.
+    waitUntil(processVersion(userId, res.documentId, res.versionId!, buf, type));
   }
   return res;
 }

@@ -35,4 +35,5 @@ app.use((err: unknown, _req: Request, res: Response, _next: NextFunction) => {
   res.status(500).json({ error: "Something went wrong" });
 });
 
-app.listen(config.API_PORT, "127.0.0.1", () => console.log(`[api] listening on 127.0.0.1:${config.API_PORT} (db: ${db.kind})`));
+// Vercel runs this module as a serverless function (default export); locally src/local.ts listens.
+export default app;

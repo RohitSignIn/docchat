@@ -68,10 +68,11 @@ export const db = await createDb();
 export async function migrate() {
   const here = path.dirname(fileURLToPath(import.meta.url));
   await db.exec(readFileSync(path.join(here, "schema.sql"), "utf8"));
-  // Ingestion runs in-process; anything still "processing" after a restart died mid-flight.
+  // Ingestion runs in the request's process. On serverless many instances boot concurrently, so only
+  // reap jobs that are clearly dead (older than the max function duration), never ones still running elsewhere.
   await db.query(
-    `UPDATE document_versions SET status='failed', error='Server restarted during processing. Please re-upload.'
-     WHERE status='processing'`,
+    `UPDATE document_versions SET status='failed', error='Processing was interrupted. Please re-upload.'
+     WHERE status='processing' AND created_at < now() - interval '10 minutes'`,
   );
 }
 
