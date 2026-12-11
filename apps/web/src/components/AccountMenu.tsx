@@ -127,10 +127,10 @@ export function AccountMenu({
           role="menu"
           aria-label="Account"
           onKeyDown={onMenuKey}
-          className={`absolute z-40 overflow-hidden rounded-xl border border-stone-200 bg-surface p-1 shadow-xl ${
+          className={`absolute z-40 animate-scale-in overflow-hidden rounded-xl border border-stone-200 bg-surface p-1 shadow-xl ${
             compact
-              ? "bottom-0 left-full ml-3 w-64"
-              : "bottom-full left-0 right-0 mb-2"
+              ? "bottom-0 left-full ml-3 w-64 origin-bottom-left"
+              : "bottom-full left-0 right-0 mb-2 origin-bottom"
           }`}
         >
           <div className="flex items-center gap-2.5 px-2.5 py-2.5">

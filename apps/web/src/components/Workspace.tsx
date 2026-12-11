@@ -263,10 +263,10 @@ export function Workspace() {
       {drawer && (
         <div className="fixed inset-0 z-40 md:hidden">
           <div
-            className="absolute inset-0 bg-black/40"
+            className="absolute inset-0 animate-fade-in bg-black/40"
             onClick={() => setDrawer(false)}
           />
-          <aside className="absolute inset-y-0 left-0 bg-stone-100 shadow-xl">
+          <aside className="absolute inset-y-0 left-0 animate-[drawer-in_0.22s_cubic-bezier(0.2,0.7,0.2,1)_both] bg-stone-100 shadow-xl">
             <Sidebar
               {...sidebarProps}
               collapsed={false}

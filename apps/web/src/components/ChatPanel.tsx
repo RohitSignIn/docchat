@@ -477,7 +477,10 @@ function AssistantMessage({
     <div className="flex gap-3">
       <BotAvatar />
       <div className="min-w-0 flex-1">
-        {body}
+        {/* keyed so the finished answer fades in when it replaces the progress card */}
+        <div key={m.pending ? "pending" : "done"} className="animate-fade-up [animation-duration:0.35s]">
+          {body}
+        </div>
         {!m.pending && (
           <div className="mt-1.5 flex flex-wrap items-center gap-0.5 text-xs text-stone-400">
             <span className="mr-1">{time(m.createdAt)}</span>
@@ -977,7 +980,7 @@ export function ChatPanel({
         <div className="mx-auto max-w-3xl space-y-6 px-4 py-6">
           {messages.map((m) =>
             m.role === "user" ? (
-              <div key={m.id} className="flex flex-col items-end">
+              <div key={m.id} className="flex animate-fade-up flex-col items-end [animation-duration:0.35s]">
                 <div className="max-w-[85%] whitespace-pre-wrap rounded-2xl rounded-br-md bg-stone-900 px-4 py-2.5 text-[15px] leading-6 text-white shadow-sm dark:bg-stone-200 dark:text-stone-900">
                   {m.content}
                 </div>

@@ -90,7 +90,7 @@ export function Icon({
 type Variant = "primary" | "secondary" | "ghost" | "danger";
 const variants: Record<Variant, string> = {
   primary:
-    "bg-indigo-600 text-white shadow-sm hover:bg-indigo-700 disabled:bg-indigo-300",
+    "bg-indigo-600 text-white shadow-sm hover:bg-indigo-700 disabled:bg-indigo-300 active:scale-[0.97]",
   secondary:
     "border border-stone-200 bg-surface text-stone-800 shadow-sm hover:border-stone-300 hover:bg-stone-50",
   ghost: "text-stone-600 hover:bg-stone-100 hover:text-stone-900",
@@ -210,7 +210,7 @@ export function ActionsMenu({
       {open && (
         <div
           role="menu"
-          className={`absolute z-30 mt-1 min-w-48 overflow-hidden rounded-xl border border-stone-200 bg-surface py-1 shadow-lg ${align === "right" ? "right-0" : "left-0"}`}
+          className={`absolute z-30 mt-1 min-w-48 animate-scale-in overflow-hidden rounded-xl border border-stone-200 bg-surface py-1 shadow-lg ${align === "right" ? "right-0 origin-top-right" : "left-0 origin-top-left"}`}
         >
           {items.map((it) => (
             <button
@@ -319,7 +319,7 @@ export function UiProvider({ children }: { children: ReactNode }) {
 
       {dialog && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4"
+          className="fixed inset-0 z-50 flex animate-fade-in items-center justify-center bg-black/40 p-4"
           onMouseDown={() => close(false)}
         >
           <form
@@ -331,7 +331,7 @@ export function UiProvider({ children }: { children: ReactNode }) {
               e.preventDefault();
               close(true);
             }}
-            className="w-full max-w-md rounded-2xl bg-surface p-6 shadow-xl"
+            className="w-full max-w-md animate-scale-in rounded-2xl bg-surface p-6 shadow-xl"
           >
             <h2
               id="dialog-title"
@@ -395,7 +395,7 @@ export function UiProvider({ children }: { children: ReactNode }) {
         {toasts.map((t) => (
           <div
             key={t.id}
-            className={`pointer-events-auto flex items-start gap-2 rounded-xl px-4 py-3 text-sm shadow-lg ring-1 ${
+            className={`pointer-events-auto flex animate-toast-in items-start gap-2 rounded-xl px-4 py-3 text-sm shadow-lg ring-1 ${
               t.kind === "error"
                 ? "bg-red-50 text-red-800 ring-red-200"
                 : t.kind === "success"
