@@ -30,6 +30,9 @@ This is a running log kept during the build, not reconstructed afterwards.
   provider errors now show a clear message; end-to-end scenario passed; production build verified.
 - **11 Dec evening:** deployed to Vercel (web + API projects) with Neon Postgres. Ran the e2e scenario against
   production, fixed the production-only bugs below, and reran it: all green.
+- **11–12 Dec night:** product pass: streamed progress, named conversations, sentence highlights, closest
+  passages, feedback, a document text viewer, a redesigned workspace, then auth (confirm password, forgot/reset by
+  email, Google sign-in, session revocation), a custom domain, dark mode, phone layout, favicon and SEO.
 
 ## Where the AI was wrong (and how it was caught)
 
@@ -86,3 +89,23 @@ could have shown:
 - My first cut showed every OpenAI failure as "Something went wrong". When the account ran out of credits,
   that was useless. Provider errors now map to clear 503 messages (out of credits, rate-limited,
   unavailable), and failed ingestions show the same reason.
+
+### 6. From the product pass (12 Dec)
+- **A crash that shipped.** The passage component's effect was written as
+  `useEffect(() => ref.current?.scrollIntoView(...))`. The arrow returns `scrollIntoView`'s result, and React
+  treats an effect's return value as its cleanup, so opening a cited passage threw "useEffect must not return
+  anything". The typechecker and lint passed; I caught it by clicking through the deployed app. Fixed with a
+  block body, and I now open every interactive piece in the browser before deploying.
+- **Google sign-in failed with `google_state` after moving to the custom domain.** The OAuth `state` cookie
+  was set on whichever address you clicked the button on, but Google always returns to `APP_URL`. Started from
+  the old vercel.app address, the cookie was never sent back, so every sign-in looked forged. The assistant's
+  first design assumed one address. Now `/auth/providers` returns `appUrl` and the button starts sign-in there.
+- **Validation that nagged.** Its first sign-in form flagged empty fields as errors as soon as you tabbed past
+  them. I pushed back as a UX problem: leaving a field empty isn't a mistake. "Required" now shows only on submit;
+  a typed but malformed email is still flagged when you leave the field.
+- **Dark mode bugs only visible on screen.** The mobile drawer used a semi-transparent background that looked
+  fine on a light page and let the chat show through in dark mode. The share image failed at runtime because
+  its renderer (Satori) needs a single text node per element. Both were caught by looking, not by tests.
+- **A rule it held, correctly.** When adding "closest passages" to "not found" answers, it also linked those
+  answers to the documents they quote, so deleting a document still deletes every chat message containing its
+  text. That's the "delete means gone" rule in `CLAUDE.md` doing its job.
