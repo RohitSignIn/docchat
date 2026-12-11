@@ -85,12 +85,13 @@ async function parsePdf(buf: Buffer): Promise<ParsedDoc> {
       const [, , , d, e, f] = it.transform as number[];
       glyphs.push({ str: it.str, x: e!, y: f!, w: it.width ?? 0, h: Math.abs(it.height || d || 10) });
     }
+    const pageWidth = (page.view[2] ?? 612) - (page.view[0] ?? 0);
     page.cleanup();
     if (glyphs.length === 0) {
       emptyPages++;
       continue;
     }
-    const pageLines = groupIntoLines(glyphs);
+    const pageLines = readingOrder(groupIntoLines(glyphs), pageWidth);
     const medianH = median(glyphs.map((g) => g.h));
 
     let prevWasTable = false;
@@ -103,7 +104,7 @@ async function parsePdf(buf: Buffer): Promise<ParsedDoc> {
         lines.push({ text: `| ${text} |`, page: p, kind: "table", tableId: tableSeq });
       } else {
         const rowH = Math.max(...row.map((g) => g.h));
-        const heading = rowH > medianH * 1.25 && text.length < 120 && !/[.:;,]$/.test(text);
+        const heading = rowH > medianH * 1.25 && text.length < 120 && cells === 1 && !/[.:;,]$/.test(text);
         lines.push({ text, page: p, kind: heading ? "heading" : "text" });
       }
       prevWasTable = isTable;
@@ -133,6 +134,68 @@ function groupIntoLines(glyphs: Glyph[]): Glyph[][] {
   return rows;
 }
 
+type G = { str: string; x: number; w: number; h: number };
+
+function bigGap(prev: G, g: G) {
+  const gap = g.x - (prev.x + prev.w);
+  const charW = prev.w / Math.max(1, prev.str.length) || prev.h * 0.5;
+  return gap > Math.max(charW * 2.5, prev.h * 1.2);
+}
+
+/**
+ * Multi-column pages (reports, papers, IRS publications) put two unrelated lines on one baseline.
+ * Find a vertical gutter shared by many rows; then, within runs of rows that can be split at that
+ * gutter, emit the whole left column before the right column. Rows that cross the gutter (titles,
+ * full-width tables) stay intact and act as band boundaries.
+ */
+export function readingOrder<T extends G>(rows: T[][], pageWidth: number): T[][] {
+  const bins = new Map<number, number>();
+  for (const r of rows) {
+    for (let i = 1; i < r.length; i++) {
+      if (!bigGap(r[i - 1]!, r[i]!)) continue;
+      const mid = (r[i - 1]!.x + r[i - 1]!.w + r[i]!.x) / 2;
+      if (mid < pageWidth * 0.3 || mid > pageWidth * 0.7) continue;
+      const b = Math.round(mid / 12);
+      bins.set(b, (bins.get(b) ?? 0) + 1);
+    }
+  }
+  const [bestBin, count] = [...bins.entries()].sort((a, b) => b[1] - a[1])[0] ?? [0, 0];
+  if (count < Math.max(6, rows.length * 0.2)) return rows;
+  const split = bestBin * 12;
+
+  const splittable = (r: T[]) => {
+    if (r.some((g) => g.x < split - 8 && g.x + g.w > split + 8)) return false; // crosses the gutter
+    const left = r.filter((g) => g.x + g.w <= split + 8);
+    const right = r.filter((g) => g.x >= split - 8);
+    // a 3+ cell table row inside one side is fine; a row with extra gaps spanning both sides is a table
+    const gapsL = left.slice(1).filter((g, i) => bigGap(left[i]!, g)).length;
+    const gapsR = right.slice(1).filter((g, i) => bigGap(right[i]!, g)).length;
+    return !(left.length && right.length && gapsL + gapsR >= 2);
+  };
+
+  const out: T[][] = [];
+  let bandL: T[][] = [];
+  let bandR: T[][] = [];
+  const flush = () => {
+    out.push(...bandL, ...bandR);
+    bandL = [];
+    bandR = [];
+  };
+  for (const r of rows) {
+    if (!splittable(r)) {
+      flush();
+      out.push(r);
+      continue;
+    }
+    const left = r.filter((g) => g.x + g.w <= split + 8);
+    const right = r.filter((g) => !left.includes(g));
+    if (left.length) bandL.push(left);
+    if (right.length) bandR.push(right);
+  }
+  flush();
+  return out;
+}
+
 /** Joins glyphs on one baseline. Large horizontal gaps become cell separators. */
 export function joinRow(row: { str: string; x: number; w: number; h: number }[]): { text: string; cells: number } {
   let out = "";
@@ -143,7 +206,7 @@ export function joinRow(row: { str: string; x: number; w: number; h: number }[])
       const prev = row[i - 1]!;
       const gap = g.x - (prev.x + prev.w);
       const charW = prev.w / Math.max(1, prev.str.length) || prev.h * 0.5;
-      if (gap > Math.max(charW * 2.5, prev.h * 1.2)) {
+      if (bigGap(prev, g)) {
         out += " | ";
         cells++;
       } else if (gap > charW * 0.25 && !out.endsWith(" ") && !g.str.startsWith(" ")) {
