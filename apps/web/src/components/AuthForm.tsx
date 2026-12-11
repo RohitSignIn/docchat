@@ -1,25 +1,76 @@
 "use client";
 
-import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { useState } from "react";
 import { api } from "@/lib/api";
+import {
+  AuthLink,
+  AuthShell,
+  EMAIL_RE,
+  Field,
+  FormError,
+  GOOGLE_ERRORS,
+  GoogleButton,
+  StrengthMeter,
+  SubmitButton,
+  useProviders,
+} from "./AuthShell";
 
 export function AuthForm({ mode }: { mode: "login" | "signup" }) {
   const router = useRouter();
+  const params = useSearchParams();
+  const providers = useProviders();
+  const isSignup = mode === "signup";
+  const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [error, setError] = useState<string | null>(null);
+  const [confirm, setConfirm] = useState("");
+  const [touched, setTouched] = useState<Record<string, boolean>>({});
+  const [submitted, setSubmitted] = useState(false);
+  const [error, setError] = useState<string | null>(
+    params.get("error")
+      ? (GOOGLE_ERRORS[params.get("error")!] ??
+          "Sign-in failed. Please try again.")
+      : null,
+  );
   const [busy, setBusy] = useState(false);
+
+  const show = (f: string) => submitted || touched[f];
+  const errors = {
+    email: !email
+      ? "Enter your email address"
+      : !EMAIL_RE.test(email.trim())
+        ? "Enter a valid email address, like you@example.com"
+        : null,
+    password: !password
+      ? "Enter your password"
+      : isSignup && password.length < 8
+        ? "Use at least 8 characters"
+        : null,
+    confirm: isSignup
+      ? !confirm
+        ? "Re-enter your password"
+        : confirm !== password
+          ? "Passwords don't match"
+          : null
+      : null,
+  };
+  const valid = !errors.email && !errors.password && !errors.confirm;
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
+    setSubmitted(true);
+    if (!valid) return;
     setBusy(true);
     setError(null);
     try {
       await api(`/auth/${mode}`, {
         method: "POST",
-        body: JSON.stringify({ email, password }),
+        body: JSON.stringify(
+          isSignup
+            ? { email: email.trim(), password, name: name.trim() || undefined }
+            : { email: email.trim(), password },
+        ),
       });
       router.replace("/");
     } catch (err) {
@@ -28,71 +79,109 @@ export function AuthForm({ mode }: { mode: "login" | "signup" }) {
     }
   }
 
-  const isSignup = mode === "signup";
+  const blur = (f: string) => () => setTouched((t) => ({ ...t, [f]: true }));
+
   return (
-    <main className="flex min-h-full items-center justify-center p-6">
-      <form
-        onSubmit={submit}
-        className="w-full max-w-sm space-y-4 rounded-2xl border border-stone-200 bg-white p-8 shadow-sm"
-      >
-        <div>
-          <h1 className="text-xl font-semibold">
-            {isSignup ? "Create your account" : "Sign in"}
-          </h1>
-          <p className="mt-1 text-sm text-stone-500">
-            Chat with your own documents. Answers come with sources, and your
-            files are visible only to you.
-          </p>
-        </div>
-        <label className="block text-sm">
-          <span className="text-stone-700">Email</span>
-          <input
-            type="email"
-            required
-            autoComplete="email"
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-            className="mt-1 w-full rounded-lg border border-stone-300 px-3 py-2 outline-none focus:border-stone-900"
+    <AuthShell
+      title={isSignup ? "Create your DocChat account" : "Welcome back"}
+      subtitle={
+        isSignup
+          ? "Start chatting with your documents, with a source for every answer."
+          : "Sign in to continue exploring your documents and conversations."
+      }
+      footer={
+        isSignup ? (
+          <>
+            Already have an account? <AuthLink href="/login">Sign in</AuthLink>
+          </>
+        ) : (
+          <>
+            Don&apos;t have an account?{" "}
+            <AuthLink href="/signup">Create one</AuthLink>
+          </>
+        )
+      }
+    >
+      <GoogleButton
+        providers={providers}
+        label={isSignup ? "Sign up with Google" : "Continue with Google"}
+      />
+      <form onSubmit={submit} noValidate className="space-y-4">
+        {isSignup && (
+          <Field
+            label="Full name"
+            value={name}
+            onChange={setName}
+            autoComplete="name"
+            placeholder="Enter your full name"
+            autoFocus
+            hint="Optional. Used to greet you."
           />
-        </label>
-        <label className="block text-sm">
-          <span className="text-stone-700">Password</span>
-          <input
-            type="password"
-            required
-            minLength={8}
-            autoComplete={isSignup ? "new-password" : "current-password"}
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-            className="mt-1 w-full rounded-lg border border-stone-300 px-3 py-2 outline-none focus:border-stone-900"
-          />
-          {isSignup && (
-            <span className="mt-1 block text-xs text-stone-500">
-              At least 8 characters.
-            </span>
-          )}
-        </label>
-        {error && (
-          <p className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">
-            {error}
-          </p>
         )}
-        <button
-          disabled={busy}
-          className="w-full rounded-lg bg-stone-900 py-2 text-sm font-medium text-white hover:bg-stone-700 disabled:opacity-50"
-        >
-          {busy ? "Please wait…" : isSignup ? "Create account" : "Sign in"}
-        </button>
-        <p className="text-center text-sm text-stone-500">
-          {isSignup ? "Already have an account? " : "New here? "}
-          <Link
-            className="font-medium text-stone-900 underline"
-            href={isSignup ? "/login" : "/signup"}
-          >
-            {isSignup ? "Sign in" : "Create an account"}
-          </Link>
-        </p>
+        <Field
+          label="Email address"
+          type="email"
+          value={email}
+          onChange={setEmail}
+          onBlur={blur("email")}
+          autoComplete="email"
+          placeholder="you@example.com"
+          autoFocus={!isSignup}
+          error={show("email") ? errors.email : null}
+        />
+        <Field
+          label="Password"
+          type="password"
+          value={password}
+          onChange={setPassword}
+          onBlur={blur("password")}
+          autoComplete={isSignup ? "new-password" : "current-password"}
+          placeholder={isSignup ? "Create a password" : "Enter your password"}
+          error={show("password") ? errors.password : null}
+          hint={isSignup ? <StrengthMeter password={password} /> : undefined}
+          right={
+            !isSignup && (
+              <AuthLink
+                href={`/forgot-password${email && EMAIL_RE.test(email) ? `?email=${encodeURIComponent(email.trim())}` : ""}`}
+              >
+                <span className="text-xs">Forgot password?</span>
+              </AuthLink>
+            )
+          }
+        />
+        {isSignup && (
+          <Field
+            label="Confirm password"
+            type="password"
+            value={confirm}
+            onChange={setConfirm}
+            onBlur={blur("confirm")}
+            autoComplete="new-password"
+            placeholder="Re-enter your password"
+            error={
+              show("confirm") ||
+              (confirm.length >= password.length && confirm.length > 0)
+                ? errors.confirm
+                : null
+            }
+            hint={
+              !errors.confirm && confirm ? (
+                <span className="text-green-700">Passwords match ✓</span>
+              ) : undefined
+            }
+          />
+        )}
+        {error && <FormError>{error}</FormError>}
+        <SubmitButton busy={busy}>
+          {busy
+            ? isSignup
+              ? "Creating account…"
+              : "Signing in…"
+            : isSignup
+              ? "Create account"
+              : "Sign in"}
+        </SubmitButton>
       </form>
-    </main>
+    </AuthShell>
   );
 }

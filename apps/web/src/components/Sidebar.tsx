@@ -299,9 +299,7 @@ export function Sidebar({
       )}
       {collapsed && <div className="flex-1" />}
 
-      <div
-        className={`pt-3 ${collapsed ? "w-full" : ""}`}
-      >
+      <div className={`pt-3 ${collapsed ? "w-full" : ""}`}>
         <AccountMenu
           email={email}
           compact={collapsed}

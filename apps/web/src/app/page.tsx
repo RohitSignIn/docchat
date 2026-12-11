@@ -23,7 +23,10 @@ const COLLAPSE_KEY = "docchat.sidebar.collapsed";
 
 export default function Home() {
   const router = useRouter();
-  const [user, setUser] = useState<{ email: string } | null>(null);
+  const [user, setUser] = useState<{
+    email: string;
+    name?: string | null;
+  } | null>(null);
   const [docs, setDocs] = useState<Doc[]>([]);
   const [conversations, setConversations] = useState<Conversation[]>([]);
   const [activeId, setActiveId] = useState<string | null>(null); // null = a new, unsaved chat
@@ -99,7 +102,9 @@ export default function Home() {
   useEffect(() => {
     (async () => {
       try {
-        const me = await api<{ user: { email: string } }>("/auth/me");
+        const me = await api<{ user: { email: string; name?: string | null } }>(
+          "/auth/me",
+        );
         setUser(me.user);
         await Promise.all([refreshDocs(), refreshConversations()]);
       } catch (e) {
@@ -216,7 +221,9 @@ export default function Home() {
       </div>
     );
 
-  const name = user.email.split("@")[0].split(/[._-]/)[0];
+  const name =
+    user.name?.trim().split(/\s+/)[0] ||
+    user.email.split("@")[0].split(/[._-]/)[0];
   const displayName = name.charAt(0).toUpperCase() + name.slice(1);
   const active = conversations.find((c) => c.id === activeId);
   const readyCount = docs.filter((d) => d.current).length;

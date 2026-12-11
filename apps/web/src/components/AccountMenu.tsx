@@ -60,14 +60,20 @@ export function AccountMenu({
   const handle = email.split("@")[0];
   const name = handle.charAt(0).toUpperCase() + handle.slice(1);
   const avatar = (size: string) => (
-    <span className={`flex ${size} shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-indigo-500 to-violet-600 text-sm font-semibold uppercase text-white shadow-sm`}>
+    <span
+      className={`flex ${size} shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-indigo-500 to-violet-600 text-sm font-semibold uppercase text-white shadow-sm`}
+    >
       {email[0]}
     </span>
   );
 
   // keyboard: arrows move between items, focus goes to the first item on open
   const onMenuKey = (e: React.KeyboardEvent<HTMLDivElement>) => {
-    const items = [...e.currentTarget.querySelectorAll<HTMLButtonElement>('[role="menuitem"]')];
+    const items = [
+      ...e.currentTarget.querySelectorAll<HTMLButtonElement>(
+        '[role="menuitem"]',
+      ),
+    ];
     const i = items.indexOf(document.activeElement as HTMLButtonElement);
     if (e.key === "ArrowDown") {
       e.preventDefault();
@@ -96,12 +102,18 @@ export function AccountMenu({
         {!compact && (
           <>
             <span className="min-w-0 flex-1">
-              <span className="block truncate text-sm font-semibold text-stone-900">{name}</span>
-              <span className="block truncate text-xs text-stone-500">{email}</span>
+              <span className="block truncate text-sm font-semibold text-stone-900">
+                {name}
+              </span>
+              <span className="block truncate text-xs text-stone-500">
+                {email}
+              </span>
             </span>
             <span
               className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-lg transition ${
-                open ? "bg-indigo-50 text-indigo-600" : "text-stone-400 group-hover:bg-stone-100 group-hover:text-stone-700"
+                open
+                  ? "bg-indigo-50 text-indigo-600"
+                  : "text-stone-400 group-hover:bg-stone-100 group-hover:text-stone-700"
               }`}
             >
               <Icon name="selector" className="h-4 w-4" />
@@ -115,13 +127,17 @@ export function AccountMenu({
           aria-label="Account"
           onKeyDown={onMenuKey}
           className={`absolute z-40 overflow-hidden rounded-xl border border-stone-200 bg-white p-1 shadow-xl ${
-            compact ? "bottom-0 left-full ml-3 w-64" : "bottom-full left-0 right-0 mb-2"
+            compact
+              ? "bottom-0 left-full ml-3 w-64"
+              : "bottom-full left-0 right-0 mb-2"
           }`}
         >
           <div className="flex items-center gap-2.5 px-2.5 py-2.5">
             {avatar("h-8 w-8")}
             <div className="min-w-0">
-              <div className="truncate text-sm font-semibold text-stone-900">{name}</div>
+              <div className="truncate text-sm font-semibold text-stone-900">
+                {name}
+              </div>
               <div className="truncate text-xs text-stone-500">{email}</div>
             </div>
           </div>

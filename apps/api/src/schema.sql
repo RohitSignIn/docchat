@@ -107,3 +107,18 @@ INSERT INTO conversations (user_id, title)
 UPDATE messages m SET conversation_id = (
   SELECT c.id FROM conversations c WHERE c.user_id = m.user_id AND c.title = 'Earlier chat' ORDER BY c.created_at LIMIT 1
 ) WHERE m.conversation_id IS NULL;
+
+-- v3: names, Google sign-in, password reset, session revocation
+ALTER TABLE users ADD COLUMN IF NOT EXISTS name text;
+ALTER TABLE users ALTER COLUMN password_hash DROP NOT NULL;           -- Google-only accounts have no password
+ALTER TABLE users ADD COLUMN IF NOT EXISTS google_sub text;
+CREATE UNIQUE INDEX IF NOT EXISTS users_google_sub_idx ON users (google_sub);
+ALTER TABLE users ADD COLUMN IF NOT EXISTS session_version int NOT NULL DEFAULT 0; -- bump to sign out everywhere
+CREATE TABLE IF NOT EXISTS password_resets (
+  token_hash text PRIMARY KEY,                                         -- sha256 of the emailed token; the token itself is never stored
+  user_id    uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  expires_at timestamptz NOT NULL,
+  used_at    timestamptz,
+  created_at timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS password_resets_user_idx ON password_resets (user_id);

@@ -14,6 +14,14 @@ const Env = z.object({
   MAX_UPLOAD_MB: z.coerce.number().default(20),
   // Minimum cosine similarity for the best chunk before we even ask the LLM.
   MIN_SIMILARITY: z.coerce.number().default(0.25),
+  // Public URL of the web app: used in reset links and the Google redirect. Never taken from request headers.
+  APP_URL: z.string().url().default("http://localhost:3000"),
+  // Optional: password-reset email via Resend (https://resend.com). Without it, local runs log the link.
+  RESEND_API_KEY: z.string().optional().default(""),
+  MAIL_FROM: z.string().optional().default(""),
+  // Optional: "Continue with Google". Both needed, or the button is hidden.
+  GOOGLE_CLIENT_ID: z.string().optional().default(""),
+  GOOGLE_CLIENT_SECRET: z.string().optional().default(""),
   COOKIE_SECURE: z
     .string()
     .optional()
