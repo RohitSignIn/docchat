@@ -52,7 +52,10 @@ echo "== delete p15"
 ID=$(curl -s -b $A $B/documents | j "o.documents.find(d=>d.name==='p15.pdf').id")
 curl -s -b $A -X DELETE $B/documents/$ID; echo
 ask $A "What is the social security wage base limit?"
-curl -s -b $A $B/chat/messages | j "o.messages.length+' messages left; any p15 citations: '+o.messages.some(m=>m.citations.some(c=>c.documentName==='p15.pdf'))"
+n=0; hit=false; for cid in $(curl -s -b $A $B/chat/conversations | j "o.conversations.map(c=>c.id).join(' ')"); do
+  r=$(curl -s -b $A $B/chat/conversations/$cid/messages | j "o.messages.length+' '+o.messages.some(m=>[...m.citations,...(m.closest||[])].some(c=>c.documentName==='p15.pdf'))")
+  n=$((n + ${r% *})); [ "${r#* }" = "true" ] && hit=true
+done; echo "$n messages left; any p15 citations or passages: $hit"
 echo "== unauthenticated"
 curl -s $B/documents; echo
 curl -s -X DELETE $B/documents/$ID; echo

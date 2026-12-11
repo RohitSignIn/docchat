@@ -27,6 +27,9 @@ export function DocumentsPanel({
   const [notice, setNotice] = useState<{ kind: "error" | "info"; text: string } | null>(null);
   const [uploading, setUploading] = useState(false);
   const [dragging, setDragging] = useState(false);
+  const [details, setDetails] = useState<{ id: string; kind: "about" | "history" } | null>(null);
+  const showDetails = (id: string, kind: "about" | "history") =>
+    setDetails(details?.id === id && details.kind === kind ? null : { id, kind });
 
   async function upload(files: FileList | File[], into: Doc | null) {
     setUploading(true);
@@ -82,7 +85,7 @@ export function DocumentsPanel({
   }
 
   return (
-    <aside className="flex h-full flex-col border-r border-stone-200 bg-white">
+    <aside className="flex h-full flex-col bg-white">
       <div className="p-4">
         <h2 className="text-sm font-semibold text-stone-900">Your documents</h2>
         <div
@@ -183,10 +186,48 @@ export function DocumentsPanel({
                       >
                         Upload new version
                       </button>
+                      {cur?.summary && (
+                        <button className="text-stone-600 underline hover:text-stone-900" onClick={() => showDetails(d.id, "about")}>
+                          About
+                        </button>
+                      )}
+                      {d.versions.length > 1 && (
+                        <button className="text-stone-600 underline hover:text-stone-900" onClick={() => showDetails(d.id, "history")}>
+                          History ({d.versions.length})
+                        </button>
+                      )}
                       <button className="text-red-600 underline hover:text-red-800" onClick={() => void remove(d)}>
                         Delete
                       </button>
                     </div>
+                    {details?.id === d.id && details.kind === "about" && cur?.summary && (
+                      <p className="mt-2 rounded-lg bg-stone-100 px-2 py-1.5 text-xs text-stone-700">
+                        {cur.summary} <span className="text-stone-400">(AI summary of v{cur.version})</span>
+                      </p>
+                    )}
+                    {details?.id === d.id && details.kind === "history" && (
+                      <ol className="mt-2 space-y-1 rounded-lg bg-stone-100 px-2 py-1.5 text-xs text-stone-700">
+                        {d.versions.map((v) => (
+                          <li key={v.id} className="flex justify-between gap-2">
+                            <span>
+                              v{v.version} · {new Date(v.createdAt).toLocaleString()}
+                              {v.pageCount ? ` · ${v.pageCount} pages` : ""}
+                            </span>
+                            <span
+                              className={
+                                v.id === d.currentVersionId
+                                  ? "font-medium text-green-700"
+                                  : v.status === "failed"
+                                    ? "text-red-700"
+                                    : "text-stone-500"
+                              }
+                            >
+                              {v.id === d.currentVersionId ? "current" : v.status === "superseded" ? "replaced, content deleted" : v.status}
+                            </span>
+                          </li>
+                        ))}
+                      </ol>
+                    )}
                   </div>
                 </div>
               </li>

@@ -86,4 +86,9 @@ test("highlight picks the passage sentence that supports the claim, weighting fi
     "There is no wage base limit for Medicare tax. Employers must also file Form 941.";
   assert.equal(bestSupportingSentence(passage, ["The wage base for 2026 is $184,500."]), "The social security wage base limit is $184,500 for 2026.");
   assert.equal(bestSupportingSentence(passage, ["Penguins live in Antarctica."]), null);
+  // figures in thousands inside a table row, and an uncited lead sentence attributed to the next citation
+  const table = "| Region | July | August | Q3 total | Target |\n| North | 352 | 371 | 1,121 | 1,100 |\n| East | 311 | 254 | 887 | 945 |";
+  const c2 = claimsByCitation("East revenue in August was $254,000. It missed its target of $945,000 [1].").get(1)!;
+  assert.equal(c2.length, 2);
+  assert.equal(bestSupportingSentence(table, c2), "| East | 311 | 254 | 887 | 945 |");
 });
