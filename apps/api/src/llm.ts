@@ -1,4 +1,4 @@
-import OpenAI from "openai";
+import { OpenAI } from "openai";
 import { config } from "./config.js";
 
 export const openai = new OpenAI({ apiKey: config.OPENAI_API_KEY, maxRetries: 4, timeout: 60_000 });

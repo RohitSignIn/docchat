@@ -30,7 +30,16 @@ async function createDb(): Promise<Db> {
       kind: "postgres",
       query: (sql, params) => pool.query(sql, params as any[]) as any,
       exec: async (sql) => {
-        await pool.query(sql);
+        // Serverless cold starts run migrations concurrently; CREATE ... IF NOT EXISTS still races in
+        // Postgres catalogs, so serialise them with an advisory lock held on one connection.
+        const client = await pool.connect();
+        try {
+          await client.query("SELECT pg_advisory_lock(727001)");
+          await client.query(sql);
+        } finally {
+          await client.query("SELECT pg_advisory_unlock(727001)").catch(() => {});
+          client.release();
+        }
       },
       tx: async (fn) => {
         const client = await pool.connect();

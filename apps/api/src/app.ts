@@ -1,6 +1,6 @@
 import express, { type NextFunction, type Request, type Response } from "express";
 import cookieParser from "cookie-parser";
-import helmet from "helmet";
+import helmetImport from "helmet";
 import { config } from "./config.js";
 import { db, migrate } from "./db.js";
 import { authRouter } from "./auth.js";
@@ -10,6 +10,9 @@ import { HttpError } from "./ingest/pipeline.js";
 import { providerErrorMessage } from "./llm.js";
 
 await migrate();
+
+// helmet is a dual CJS/ESM package; Vercel's compiler resolves its CJS typings, so unwrap either shape.
+const helmet = ((helmetImport as any).default ?? helmetImport) as () => express.RequestHandler;
 
 const app = express();
 app.set("trust proxy", 1);
