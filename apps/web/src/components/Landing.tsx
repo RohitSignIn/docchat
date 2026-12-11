@@ -4,7 +4,6 @@ import { Icon, type IconName } from "./ui";
 /** Public home page for signed-out visitors. Server-rendered; works in light and dark mode. */
 
 const REPO = "https://github.com/RohitSignIn/docchat-virallens";
-const SAMPLES = `${REPO}/tree/main/test-docs`;
 
 export function Landing() {
   return (
@@ -331,21 +330,21 @@ function Features() {
 }
 
 function HowItWorks() {
-  const steps: { icon: IconName; title: string; body: string }[] = [
+  const steps: { title: string; body: string; snippet: React.ReactNode }[] = [
     {
-      icon: "upload",
       title: "Upload",
-      body: "Drop in PDFs, Word files, text or Markdown. Each one is indexed in seconds and gets a short overview with suggested questions.",
+      body: "Drop in a PDF, Word file, text or Markdown. It's ready in seconds, with a short overview.",
+      snippet: <UploadSnippet />,
     },
     {
-      icon: "chat",
       title: "Ask",
-      body: "Ask in plain language, across all your documents or just the ones you choose. You can watch it search, read and check.",
+      body: "Ask in plain language, across all your documents or only the ones you pick.",
+      snippet: <AskSnippet />,
     },
     {
-      icon: "check",
       title: "Check the source",
-      body: "Every claim carries a citation. Open it to see the passage, the page and the version it came from.",
+      body: "Every claim is numbered. Open it to see the exact passage, page and version.",
+      snippet: <CheckSnippet />,
     },
   ];
   return (
@@ -356,35 +355,101 @@ function HowItWorks() {
           title="From file to cited answer in a minute"
           body="No setup and nothing to configure. Sign up, add a document and ask."
         />
-        <ol className="mt-14 grid gap-6 md:grid-cols-3">
+        <ol className="relative mt-16 grid gap-12 md:grid-cols-3 md:gap-8">
+          {/* the line joining the three numbers (desktop) */}
+          <div
+            aria-hidden
+            className="absolute left-[calc(16.67%+20px)] right-[calc(16.67%+20px)] top-5 hidden h-px bg-gradient-to-r from-indigo-300 via-violet-300 to-indigo-300 md:block"
+          />
           {steps.map((s, i) => (
-            <li key={s.title} className="relative rounded-2xl bg-stone-50 p-6 ring-1 ring-inset ring-stone-200">
-              <div className="flex items-center justify-between">
-                <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-gradient-to-br from-indigo-500 to-violet-600 text-white shadow-sm">
-                  <Icon name={s.icon} className="h-6 w-6" />
-                </span>
-                <span className="text-xs font-semibold uppercase tracking-wider text-stone-400">
-                  Step {i + 1}
-                </span>
-              </div>
+            <li key={s.title} className="relative flex flex-col items-center text-center">
+              <span className="relative flex h-10 w-10 items-center justify-center rounded-full bg-indigo-600 text-sm font-semibold text-white shadow-[0_0_0_6px_var(--color-surface)]">
+                {i + 1}
+              </span>
               <h3 className="mt-5 text-lg font-semibold text-stone-900">{s.title}</h3>
-              <p className="mt-2 text-sm leading-6 text-stone-500">{s.body}</p>
+              <p className="mt-2 max-w-xs text-sm leading-6 text-stone-500">{s.body}</p>
+              <div className="mt-6 flex w-full max-w-sm flex-1 flex-col justify-center rounded-2xl border border-stone-200 bg-stone-50 p-4 text-left shadow-sm">
+                {s.snippet}
+              </div>
             </li>
           ))}
         </ol>
-        <p className="mt-10 text-center text-sm text-stone-500">
-          No documents handy?{" "}
-          <a
-            href={SAMPLES}
-            target="_blank"
-            rel="noreferrer"
-            className="inline-flex items-center gap-1 font-semibold text-indigo-600 hover:underline"
-          >
-            Download our sample files <Icon name="external" className="h-3.5 w-3.5" />
-          </a>
-        </p>
       </div>
     </section>
+  );
+}
+
+function UploadSnippet() {
+  return (
+    <div className="space-y-2">
+      <div className="flex items-center gap-3 rounded-xl border border-stone-200 bg-surface px-3 py-2.5">
+        <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-red-50 text-[10px] font-bold text-red-500 ring-1 ring-inset ring-red-200 dark:text-red-300">
+          PDF
+        </span>
+        <span className="min-w-0 flex-1">
+          <span className="block truncate text-sm font-medium text-stone-900">Q3 Sales Report.pdf</span>
+          <span className="block text-xs text-stone-500">3 pages · 9 KB</span>
+        </span>
+        <span className="rounded-full bg-green-50 px-2 py-0.5 text-[11px] font-semibold text-green-700 ring-1 ring-inset ring-green-200">
+          Ready
+        </span>
+      </div>
+      <div className="flex items-center gap-3 rounded-xl border border-stone-200 bg-surface px-3 py-2.5">
+        <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-blue-50 text-[10px] font-bold text-blue-500 ring-1 ring-inset ring-blue-200 dark:text-blue-300">
+          DOC
+        </span>
+        <span className="min-w-0 flex-1">
+          <span className="block truncate text-sm font-medium text-stone-900">Vendor Agreement.docx</span>
+          <span className="mt-1.5 block h-1.5 overflow-hidden rounded-full bg-stone-200">
+            <span className="block h-full w-2/3 rounded-full bg-indigo-500" />
+          </span>
+        </span>
+        <span className="text-[11px] font-medium text-stone-500">Indexing</span>
+      </div>
+    </div>
+  );
+}
+
+function AskSnippet() {
+  return (
+    <div className="space-y-2">
+      <div className="ml-auto w-fit max-w-[90%] rounded-2xl rounded-br-md bg-stone-900 px-3.5 py-2 text-sm text-white dark:bg-stone-200 dark:text-stone-900">
+        Which region grew fastest in Q3?
+      </div>
+      <div className="flex items-center gap-2 rounded-xl border border-stone-200 bg-surface px-3 py-2 text-xs text-stone-500">
+        <span className="relative flex h-2 w-2">
+          <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-indigo-400 opacity-75" />
+          <span className="relative inline-flex h-2 w-2 rounded-full bg-indigo-600" />
+        </span>
+        Checking citations…
+        <span className="ml-auto rounded-md border border-stone-200 px-1.5 py-0.5 text-[11px]">
+          2 documents
+        </span>
+      </div>
+    </div>
+  );
+}
+
+function CheckSnippet() {
+  return (
+    <div className="space-y-2">
+      <p className="rounded-xl border border-stone-200 bg-surface px-3 py-2.5 text-sm leading-6 text-stone-800">
+        The West region, for the third quarter in a row <Chip n={1} />.
+      </p>
+      <div className="rounded-xl border border-indigo-300 bg-surface px-3 py-2.5 ring-2 ring-indigo-100">
+        <div className="flex items-center gap-2 text-xs">
+          <Chip n={1} solid />
+          <span className="truncate font-medium text-stone-900">Q3 Sales Report.pdf</span>
+          <span className="shrink-0 text-stone-500">· v2 · p. 1</span>
+        </div>
+        <p className="mt-2 font-mono text-[11px] leading-5 text-stone-600">
+          <mark className="rounded bg-amber-200/80 px-0.5 text-stone-900">
+            The West region was the strongest performer for the third quarter in a row
+          </mark>
+          , driven by…
+        </p>
+      </div>
+    </div>
   );
 }
 
