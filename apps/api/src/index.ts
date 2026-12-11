@@ -7,6 +7,7 @@ import { authRouter } from "./auth.js";
 import { documentsRouter } from "./routes/documents.js";
 import { chatRouter } from "./routes/chat.js";
 import { HttpError } from "./ingest/pipeline.js";
+import { providerErrorMessage } from "./llm.js";
 
 await migrate();
 
@@ -25,6 +26,11 @@ app.use("/api", (_req, res) => res.status(404).json({ error: "Not found" }));
 
 app.use((err: unknown, _req: Request, res: Response, _next: NextFunction) => {
   if (err instanceof HttpError) return res.status(err.status).json({ error: err.message });
+  const provider = providerErrorMessage(err);
+  if (provider) {
+    console.error("[llm]", (err as Error).message);
+    return res.status(503).json({ error: provider });
+  }
   console.error(err);
   res.status(500).json({ error: "Something went wrong" });
 });

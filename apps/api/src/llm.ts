@@ -25,3 +25,12 @@ export async function complete(system: string, user: string, opts: { maxTokens?:
   });
   return res.choices[0]?.message?.content?.trim() ?? "";
 }
+
+/** User-facing message for AI provider failures (never leaks keys or raw provider payloads). */
+export function providerErrorMessage(err: unknown): string | null {
+  if (!(err instanceof OpenAI.APIError) && !(err instanceof OpenAI.APIConnectionError)) return null;
+  if (err instanceof OpenAI.APIError && (err.code === "insufficient_quota" || err.code === "credit_balance_exhausted" || err.type === "insufficient_quota"))
+    return "The AI provider account is out of credits. Please contact the app owner.";
+  if (err instanceof OpenAI.APIError && err.status === 429) return "The AI provider is rate-limiting us. Please try again in a minute.";
+  return "The AI provider is unavailable right now. Please try again shortly.";
+}

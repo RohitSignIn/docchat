@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
 import { db, toVector } from "../db.js";
-import { embed } from "../llm.js";
+import { embed, providerErrorMessage } from "../llm.js";
 import { parseFile, ParseError } from "./parse.js";
 import { chunkLines } from "./chunk.js";
 
@@ -132,8 +132,9 @@ async function processVersion(userId: string, documentId: string, versionId: str
       );
     });
   } catch (e) {
-    const msg = e instanceof ParseError ? e.message : "Processing failed. Please try again.";
-    if (!(e instanceof ParseError)) console.error("[ingest] failed", versionId, e);
+    const provider = providerErrorMessage(e);
+    const msg = e instanceof ParseError ? e.message : (provider ?? "Processing failed. Please try again.");
+    if (!(e instanceof ParseError)) console.error("[ingest] failed", versionId, provider ?? e);
     await db
       .query(`UPDATE document_versions SET status='failed', error=$1 WHERE id=$2 AND user_id=$3`, [msg, versionId, userId])
       .catch(() => {});
