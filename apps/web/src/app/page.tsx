@@ -6,6 +6,7 @@ import { api, ApiError, type AskResult, type Conversation, type Doc, type Messag
 import { DocumentsPanel } from "@/components/DocumentsPanel";
 import { ConversationsPanel } from "@/components/ConversationsPanel";
 import { ChatPanel } from "@/components/ChatPanel";
+import { AccountMenu } from "@/components/AccountMenu";
 
 export default function Home() {
   const router = useRouter();
@@ -114,15 +115,13 @@ export default function Home() {
   return (
     <div className="flex h-full flex-col">
       <header className="flex items-center justify-between border-b border-stone-200 bg-white px-4 py-3">
-        <div className="font-semibold">
-          DocChat <span className="font-normal text-stone-500">· answers only from your documents</span>
+        <div className="flex items-center gap-2">
+          <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-stone-900 text-xs font-bold text-white">DC</div>
+          <div className="font-semibold">
+            DocChat <span className="hidden font-normal text-stone-500 sm:inline">· answers only from your documents</span>
+          </div>
         </div>
-        <div className="flex items-center gap-3 text-sm text-stone-600">
-          <span className="hidden sm:inline">{user.email}</span>
-          <button onClick={() => void logout()} className="underline hover:text-stone-900">
-            Sign out
-          </button>
-        </div>
+        <AccountMenu email={user.email} onSignOut={() => void logout()} onDeleted={() => router.replace("/login")} />
       </header>
       <div className="grid min-h-0 flex-1 grid-cols-1 md:grid-cols-[320px_1fr]">
         <div className="flex max-h-[45vh] min-h-0 flex-col border-r border-stone-200 bg-white md:max-h-none">

@@ -96,3 +96,24 @@ documentsRouter.delete("/:id", async (req, res) => {
   if (!result) return res.status(404).json({ error: "Not found" });
   res.json({ ok: true, ...result });
 });
+
+/**
+ * Rename. The name is also how re-uploads are matched to a document (same name = new version),
+ * so two documents can't share a name.
+ */
+documentsRouter.patch("/:id", async (req, res) => {
+  const userId = (req as unknown as AuthedRequest).userId;
+  const id = Uuid.safeParse(req.params.id);
+  const body = z.object({ name: z.string().trim().min(1).max(200) }).safeParse(req.body);
+  if (!id.success) return res.status(404).json({ error: "Not found" });
+  if (!body.success) return res.status(400).json({ error: "Name must be 1–200 characters" });
+  const name = body.data.name.normalize("NFC").replace(/[\u0000-\u001f]/g, "");
+  const clash = await db.query(`SELECT id FROM documents WHERE user_id=$1 AND name_key=$2 AND id<>$3`, [userId, name.toLowerCase(), id.data]);
+  if (clash.rows[0]) return res.status(409).json({ error: `You already have a document named "${name}"` });
+  const { rows } = await db.query(
+    `UPDATE documents SET name=$1, name_key=$2, updated_at=now() WHERE id=$3 AND user_id=$4 RETURNING id, name`,
+    [name, name.toLowerCase(), id.data, userId],
+  );
+  if (!rows[0]) return res.status(404).json({ error: "Not found" });
+  res.json({ document: rows[0] });
+});

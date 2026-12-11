@@ -229,9 +229,14 @@ function StarterPanel({ docs, onAsk }: { docs: Doc[]; onAsk: (q: string) => void
       {ready.slice(0, 4).map((d) => (
         <div key={d.id} className="rounded-xl border border-stone-200 bg-white p-4">
           <div className="text-sm font-medium text-stone-900">{d.name}</div>
-          {d.current?.summary && (
+          {d.current?.summary ? (
             <p className="mt-1 text-sm text-stone-600">
               {d.current.summary} <span className="text-xs text-stone-400">(AI summary)</span>
+            </p>
+          ) : (
+            <p className="mt-1 text-sm text-stone-500">
+              Ready to search
+              {d.current?.pageCount ? ` · ${d.current.pageCount} pages` : ""}. Ask anything about it below.
             </p>
           )}
           {!!d.current?.suggestedQuestions?.length && (
