@@ -86,7 +86,7 @@ export function AuthShell({
           Your documents are private and accessible only to you.
         </p>
         <p className="mt-2 text-center text-xs text-stone-400">
-          Built by Bhagwan Singh for the ViralLens take-home ·{" "}
+          Built by Bhagwan Singh ·{" "}
           <a
             href="https://github.com/RohitSignIn/docchat-virallens"
             target="_blank"

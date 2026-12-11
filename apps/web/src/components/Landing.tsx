@@ -221,23 +221,36 @@ function Chip({ n, solid = false }: { n: number; solid?: boolean }) {
   );
 }
 
+const FORMATS: { badge: string; label: string; detail: string; tone: string; icon?: IconName }[] = [
+  { badge: "PDF", label: "PDF", detail: "Reports and papers", tone: "bg-red-50 text-red-500 ring-red-200 dark:text-red-300" },
+  { badge: "DOC", label: "Word", detail: ".docx documents", tone: "bg-blue-50 text-blue-500 ring-blue-200 dark:text-blue-300" },
+  { badge: "TXT", label: "Plain text", detail: "Notes and exports", tone: "bg-stone-200 text-stone-600 ring-stone-300 dark:text-stone-800" },
+  { badge: "MD", label: "Markdown", detail: "Docs and READMEs", tone: "bg-indigo-50 text-indigo-500 ring-indigo-200 dark:text-indigo-800" },
+  { badge: "", label: "Tables", detail: "Columns stay aligned", tone: "bg-green-50 text-green-600 ring-green-200", icon: "table" },
+];
+
 function Formats() {
-  const items: [IconName, string][] = [
-    ["doc", "PDF"],
-    ["doc", "Word (.docx)"],
-    ["doc", "Plain text"],
-    ["doc", "Markdown"],
-    ["table", "Tables and multi-column layouts"],
-  ];
   return (
     <section className="border-y border-stone-200 bg-surface">
-      <div className="mx-auto flex max-w-6xl flex-col gap-4 px-4 py-7 sm:px-6 md:flex-row md:items-center md:gap-10">
-        <p className="shrink-0 text-sm font-medium text-stone-500">Works with</p>
-        <ul className="flex flex-wrap gap-x-8 gap-y-3">
-          {items.map(([icon, label]) => (
-            <li key={label} className="flex items-center gap-2 text-[15px] font-semibold text-stone-700">
-              <Icon name={icon} className="h-4 w-4 text-indigo-500" />
-              {label}
+      <div className="mx-auto max-w-6xl px-4 py-8 sm:px-6">
+        <p className="text-center text-xs font-semibold uppercase tracking-wider text-stone-400 md:text-left">
+          Works with
+        </p>
+        <ul className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
+          {FORMATS.map((f) => (
+            <li
+              key={f.label}
+              className="flex items-center gap-3 rounded-xl border border-stone-200 bg-stone-50 px-3 py-2.5"
+            >
+              <span
+                className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-lg text-[11px] font-bold tracking-wide ring-1 ring-inset ${f.tone}`}
+              >
+                {f.icon ? <Icon name={f.icon} className="h-5 w-5" /> : f.badge}
+              </span>
+              <span className="min-w-0">
+                <span className="block text-sm font-semibold text-stone-900">{f.label}</span>
+                <span className="block truncate text-xs text-stone-500">{f.detail}</span>
+              </span>
             </li>
           ))}
         </ul>
@@ -346,13 +359,15 @@ function HowItWorks() {
         <ol className="mt-14 grid gap-6 md:grid-cols-3">
           {steps.map((s, i) => (
             <li key={s.title} className="relative rounded-2xl bg-stone-50 p-6 ring-1 ring-inset ring-stone-200">
-              <div className="flex items-center gap-3">
-                <span className="flex h-9 w-9 items-center justify-center rounded-full bg-indigo-600 text-sm font-semibold text-white">
-                  {i + 1}
+              <div className="flex items-center justify-between">
+                <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-gradient-to-br from-indigo-500 to-violet-600 text-white shadow-sm">
+                  <Icon name={s.icon} className="h-6 w-6" />
                 </span>
-                <Icon name={s.icon} className="h-5 w-5 text-stone-400" />
+                <span className="text-xs font-semibold uppercase tracking-wider text-stone-400">
+                  Step {i + 1}
+                </span>
               </div>
-              <h3 className="mt-4 text-lg font-semibold text-stone-900">{s.title}</h3>
+              <h3 className="mt-5 text-lg font-semibold text-stone-900">{s.title}</h3>
               <p className="mt-2 text-sm leading-6 text-stone-500">{s.body}</p>
             </li>
           ))}
@@ -374,11 +389,11 @@ function HowItWorks() {
 }
 
 function Privacy() {
-  const points = [
-    "Only you can search your documents. Every lookup is limited to your own account before anything is ranked.",
-    "Uploaded files are read in memory and never stored. Only the extracted text needed for answers is kept.",
-    "Text inside documents is treated as content, never as instructions, so a hostile file can't take over an answer.",
-    "Delete a document, a chat or your whole account at any time, and it's removed, not hidden.",
+  const points: { icon: IconName; title: string; body: string }[] = [
+    { icon: "user", title: "Only you can search them", body: "Every lookup is limited to your own account before anything is ranked." },
+    { icon: "doc", title: "Files are never stored", body: "Uploads are read in memory. Only the extracted text needed for answers is kept." },
+    { icon: "shield", title: "Safe with other people's files", body: "Text inside documents is treated as content, never as instructions, so a hostile file can't take over an answer." },
+    { icon: "trash", title: "Delete means gone", body: "Remove a document, a chat or your whole account at any time. It's deleted, not hidden." },
   ];
   return (
     <section id="privacy" className="scroll-mt-20">
@@ -398,13 +413,16 @@ function Privacy() {
         <ul className="space-y-3">
           {points.map((p) => (
             <li
-              key={p}
-              className="flex gap-3 rounded-2xl border border-stone-200 bg-surface p-4 text-sm leading-6 text-stone-600 shadow-sm"
+              key={p.title}
+              className="flex gap-4 rounded-2xl border border-stone-200 bg-surface p-4 shadow-sm"
             >
-              <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-green-50 text-green-700 ring-1 ring-inset ring-green-200">
-                <Icon name="check" className="h-3 w-3" />
+              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-indigo-50 text-indigo-600 ring-1 ring-inset ring-indigo-100">
+                <Icon name={p.icon} className="h-5 w-5" />
               </span>
-              {p}
+              <span>
+                <span className="block text-sm font-semibold text-stone-900">{p.title}</span>
+                <span className="mt-0.5 block text-sm leading-6 text-stone-500">{p.body}</span>
+              </span>
             </li>
           ))}
         </ul>
@@ -449,7 +467,7 @@ function Footer() {
       <div className="mx-auto flex max-w-6xl flex-col gap-4 px-4 py-8 text-sm text-stone-500 sm:px-6 md:flex-row md:items-center">
         <Logo />
         <p className="md:ml-4">
-          Built by Bhagwan Singh for the ViralLens take-home.
+          Built by Bhagwan Singh.
         </p>
         <div className="flex items-center gap-5 md:ml-auto">
           <a
