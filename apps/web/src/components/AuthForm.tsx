@@ -35,7 +35,10 @@ export function AuthForm({ mode }: { mode: "login" | "signup" }) {
   );
   const [busy, setBusy] = useState(false);
 
-  const show = (f: string) => submitted || touched[f];
+  // Empty fields are only flagged when the user tries to submit; leaving a field blank
+  // and moving on isn't a mistake. Typed-but-invalid values are flagged once the field loses focus.
+  const values: Record<string, string> = { email, password, confirm };
+  const show = (f: string) => submitted || (touched[f] && values[f].length > 0);
   const errors = {
     email: !email
       ? "Enter your email address"
