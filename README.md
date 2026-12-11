@@ -25,9 +25,21 @@ Set `DATABASE_URL` to use a real Postgres with pgvector instead (Neon, Supabase,
 
 Production build: `npm run build && npm start` (Next.js on `$PORT`, API private on `127.0.0.1:4000`).
 
-**Deploy (what the live URL runs):** `render.yaml` is a one-service Render blueprint. Create a free
-Neon Postgres database, then on Render choose *New → Blueprint* for this repo and set `DATABASE_URL` and
-`OPENAI_API_KEY`. Render generates `JWT_SECRET`.
+**Deployment (what the live URL runs).** There are two Vercel projects plus Neon Postgres (installed from the Vercel Marketplace):
+
+| Project | Root | What it is | Env |
+|---|---|---|---|
+| `docchat-virallens` | `apps/web` | Next.js. The browser only talks to this origin. | `API_URL` = the API project URL, `NEXT_PUBLIC_MAX_UPLOAD_MB=4` |
+| `docchat-api` | `apps/api` | Express exported as one Vercel Function (`src/app.ts`) | `DATABASE_URL` (Neon), `OPENAI_API_KEY`, `JWT_SECRET`, `COOKIE_SECURE=true`, `MAX_UPLOAD_MB=4` |
+
+Deploy each with `vercel deploy --prod` from its folder. `/api/*` on the web origin is rewritten to the API
+project, so the session cookie stays first-party.
+
+Serverless-specific choices:
+- Indexing continues after the upload response via `waitUntil`.
+- Schema migrations take a Postgres advisory lock, because cold starts happen in parallel.
+- Stale "processing" jobs are reaped only after 10 minutes, so one instance never fails another instance's running job.
+- Uploads are capped at 4 MB because Vercel limits function request bodies to 4.5 MB.
 
 **Tests:**
 - `npm test` runs unit tests for citation validation, prompt-injection tag escaping, table-aware chunking and PDF row reconstruction.

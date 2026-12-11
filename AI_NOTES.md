@@ -27,7 +27,9 @@ This is a running log kept during the build, not reconstructed afterwards.
 - **11 Dec AM:** repo init, provider chosen, architecture decided, API built (auth, ingestion, retrieval, grounding).
 - **11 Dec midday:** web UI built; unit tests for citation parsing, tag escaping, table-aware chunking.
 - **11 Dec PM:** ran the real PDFs and found the multi-column bug (below); OpenAI account had no credits, so
-  provider errors now show a clear message; end-to-end scenario passed; production build verified; deploy config.
+  provider errors now show a clear message; end-to-end scenario passed; production build verified.
+- **11 Dec evening:** deployed to Vercel (web + API projects) with Neon Postgres. Ran the e2e scenario against
+  production, fixed the production-only bugs below, and reran it: all green.
 
 ## Where the AI was wrong (and how it was caught)
 
@@ -64,7 +66,23 @@ The API read `PORT`. In the single-service deployment both Next.js and Express r
 the host sets `PORT` for the public server, so both would have tried to bind it. Renamed it to `API_PORT`
 and bound it to `127.0.0.1` only, so the API is reachable solely through the Next.js proxy.
 
-### 4. Smaller things
+### 4. Production-only failures found by running the e2e script against the live deployment
+Everything passed locally. The first run against Vercel and Neon failed in three ways that no local test
+could have shown:
+- **PDFs failed with "Could not read this PDF".** pdf.js loads its worker through a runtime dynamic import.
+  Vercel's bundler can't trace that import, so the worker file wasn't in the function. Text files worked,
+  which narrowed it down. Fix: import the worker statically and hand it to pdf.js via `globalThis.pdfjsWorker`.
+- **An instance crashed on boot with `duplicate key … pg_extension`.** Parallel cold starts ran
+  `CREATE EXTENSION IF NOT EXISTS` at the same moment, and `IF NOT EXISTS` doesn't protect against that race.
+  Fix: a Postgres advisory lock around migrations.
+- **The startup reaper the assistant wrote would have broken uploads.** It marked every "processing" job as
+  failed on boot. That's correct for one long-lived server, but on serverless every cold start would
+  have failed jobs running on *other* instances. I caught this while reviewing the port to Vercel. It now
+  only reaps jobs older than 10 minutes.
+- Also: Vercel compiles the TypeScript in CommonJS mode, so default imports of dual-format packages
+  (`openai`, `helmet`) failed the build. Switched to named or unwrapped imports.
+
+### 5. Smaller things
 - My first cut showed every OpenAI failure as "Something went wrong". When the account ran out of credits,
   that was useless. Provider errors now map to clear 503 messages (out of credits, rate-limited,
   unavailable), and failed ingestions show the same reason.
