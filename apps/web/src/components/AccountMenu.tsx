@@ -57,59 +57,93 @@ export function AccountMenu({
     }
   }
 
+  const handle = email.split("@")[0];
+  const name = handle.charAt(0).toUpperCase() + handle.slice(1);
+  const avatar = (size: string) => (
+    <span className={`flex ${size} shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-indigo-500 to-violet-600 text-sm font-semibold uppercase text-white shadow-sm`}>
+      {email[0]}
+    </span>
+  );
+
+  // keyboard: arrows move between items, focus goes to the first item on open
+  const onMenuKey = (e: React.KeyboardEvent<HTMLDivElement>) => {
+    const items = [...e.currentTarget.querySelectorAll<HTMLButtonElement>('[role="menuitem"]')];
+    const i = items.indexOf(document.activeElement as HTMLButtonElement);
+    if (e.key === "ArrowDown") {
+      e.preventDefault();
+      items[(i + 1) % items.length]?.focus();
+    } else if (e.key === "ArrowUp") {
+      e.preventDefault();
+      items[(i - 1 + items.length) % items.length]?.focus();
+    }
+  };
+
   return (
     <div className="relative" ref={ref}>
       <button
         aria-haspopup="menu"
         aria-expanded={open}
+        aria-label={`Account: ${email}`}
         onClick={() => setOpen((o) => !o)}
         title={compact ? email : undefined}
-        className={`flex w-full items-center gap-2.5 rounded-xl text-left hover:bg-stone-200/60 ${compact ? "justify-center p-1" : "p-2"} focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 ${open ? "bg-stone-200/60" : ""}`}
+        className={`group flex w-full items-center gap-2.5 rounded-xl text-left transition focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 ${
+          compact
+            ? "justify-center p-1 hover:bg-stone-200/60"
+            : `border bg-white p-2 shadow-sm ${open ? "border-indigo-300 ring-4 ring-indigo-100" : "border-stone-200 hover:border-stone-300 hover:shadow"}`
+        }`}
       >
-        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-indigo-100 text-sm font-semibold uppercase text-indigo-700">
-          {email[0]}
-        </span>
+        {avatar("h-9 w-9")}
         {!compact && (
           <>
             <span className="min-w-0 flex-1">
-              <span className="block truncate text-sm font-medium text-stone-900">
-                {email.split("@")[0]}
-              </span>
-              <span className="block truncate text-xs text-stone-500">
-                {email}
-              </span>
+              <span className="block truncate text-sm font-semibold text-stone-900">{name}</span>
+              <span className="block truncate text-xs text-stone-500">{email}</span>
             </span>
-            <Icon name="dots" className="h-4 w-4 text-stone-400" />
+            <span
+              className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-lg transition ${
+                open ? "bg-indigo-50 text-indigo-600" : "text-stone-400 group-hover:bg-stone-100 group-hover:text-stone-700"
+              }`}
+            >
+              <Icon name="selector" className="h-4 w-4" />
+            </span>
           </>
         )}
       </button>
       {open && (
         <div
           role="menu"
-          className={`absolute z-40 w-64 ${compact ? "bottom-0 left-full ml-2" : "bottom-full left-0 mb-2"} overflow-hidden rounded-xl border border-stone-200 bg-white py-1 shadow-lg`}
+          aria-label="Account"
+          onKeyDown={onMenuKey}
+          className={`absolute z-40 overflow-hidden rounded-xl border border-stone-200 bg-white p-1 shadow-xl ${
+            compact ? "bottom-0 left-full ml-3 w-64" : "bottom-full left-0 right-0 mb-2"
+          }`}
         >
-          <div className="border-b border-stone-100 px-4 py-2.5">
-            <div className="text-xs text-stone-500">Signed in as</div>
-            <div className="truncate text-sm font-medium text-stone-900">
-              {email}
+          <div className="flex items-center gap-2.5 px-2.5 py-2.5">
+            {avatar("h-8 w-8")}
+            <div className="min-w-0">
+              <div className="truncate text-sm font-semibold text-stone-900">{name}</div>
+              <div className="truncate text-xs text-stone-500">{email}</div>
             </div>
           </div>
+          <div className="my-1 h-px bg-stone-100" />
           <button
             role="menuitem"
+            autoFocus
             onClick={() => {
               setOpen(false);
               onSignOut();
             }}
-            className="flex w-full items-center gap-2.5 px-4 py-2 text-left text-sm text-stone-700 hover:bg-stone-100"
+            className="flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-left text-sm text-stone-700 outline-none hover:bg-stone-100 focus:bg-stone-100"
           >
-            <Icon name="logout" /> Sign out
+            <Icon name="logout" className="h-4 w-4 text-stone-500" /> Sign out
           </button>
+          <div className="my-1 h-px bg-stone-100" />
           <button
             role="menuitem"
             onClick={() => void deleteAccount()}
-            className="flex w-full items-center gap-2.5 px-4 py-2 text-left text-sm text-red-600 hover:bg-red-50"
+            className="flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-left text-sm text-red-600 outline-none hover:bg-red-50 focus:bg-red-50"
           >
-            <Icon name="trash" /> Delete account…
+            <Icon name="trash" className="h-4 w-4" /> Delete account…
           </button>
         </div>
       )}

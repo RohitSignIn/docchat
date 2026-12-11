@@ -300,7 +300,7 @@ export function Sidebar({
       {collapsed && <div className="flex-1" />}
 
       <div
-        className={`border-t border-stone-200 pt-3 ${collapsed ? "w-full" : ""}`}
+        className={`pt-3 ${collapsed ? "w-full" : ""}`}
       >
         <AccountMenu
           email={email}
