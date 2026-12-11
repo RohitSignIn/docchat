@@ -87,8 +87,10 @@ export interface AskResult {
 export async function ask(
   body: { question: string; documentIds: string[]; conversationId?: string },
   onStage: (s: Stage) => void,
+  signal?: AbortSignal,
 ): Promise<AskResult> {
   const res = await fetch("/api/chat/ask", {
+    signal,
     method: "POST",
     credentials: "same-origin",
     headers: { "content-type": "application/json", accept: "text/event-stream" },

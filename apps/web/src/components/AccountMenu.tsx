@@ -49,35 +49,34 @@ export function AccountMenu({ email, onSignOut, onDeleted }: { email: string; on
         aria-haspopup="menu"
         aria-expanded={open}
         onClick={() => setOpen((o) => !o)}
-        className={`flex items-center gap-2 rounded-full py-1 pl-1 pr-3 text-sm text-stone-700 ring-1 ring-stone-200 hover:bg-stone-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-stone-900 ${open ? "bg-stone-100" : ""}`}
+        className={`flex w-full items-center gap-2.5 rounded-xl p-2 text-left hover:bg-stone-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 ${open ? "bg-stone-100" : ""}`}
       >
-        <span className="flex h-7 w-7 items-center justify-center rounded-full bg-stone-200 text-xs font-semibold uppercase text-stone-700">{email[0]}</span>
-        <span className="hidden max-w-48 truncate sm:inline">{email}</span>
-        <svg viewBox="0 0 20 20" className="h-4 w-4 text-stone-400" fill="currentColor" aria-hidden>
-          <path d="M5.3 7.3a1 1 0 0 1 1.4 0L10 10.6l3.3-3.3a1 1 0 1 1 1.4 1.4l-4 4a1 1 0 0 1-1.4 0l-4-4a1 1 0 0 1 0-1.4Z" />
-        </svg>
+        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-indigo-100 text-sm font-semibold uppercase text-indigo-700">{email[0]}</span>
+        <span className="min-w-0 flex-1">
+          <span className="block truncate text-sm font-medium text-stone-900">{email.split("@")[0]}</span>
+          <span className="block truncate text-xs text-stone-500">{email}</span>
+        </span>
+        <Icon name="dots" className="h-4 w-4 text-stone-400" />
       </button>
       {open && (
-        <div role="menu" className="absolute right-0 z-30 mt-2 w-64 overflow-hidden rounded-xl border border-stone-200 bg-white shadow-lg">
-          <div className="border-b border-stone-100 px-4 py-3">
+        <div role="menu" className="absolute bottom-full left-0 right-0 z-30 mb-2 overflow-hidden rounded-xl border border-stone-200 bg-white py-1 shadow-lg">
+          <div className="border-b border-stone-100 px-4 py-2.5">
             <div className="text-xs text-stone-500">Signed in as</div>
             <div className="truncate text-sm font-medium text-stone-900">{email}</div>
           </div>
-          <div className="py-1">
-            <button
-              role="menuitem"
-              onClick={() => {
-                setOpen(false);
-                onSignOut();
-              }}
-              className="flex w-full items-center gap-2.5 px-4 py-2 text-left text-sm text-stone-700 hover:bg-stone-100"
-            >
-              <Icon name="logout" /> Sign out
-            </button>
-            <button role="menuitem" onClick={() => void deleteAccount()} className="flex w-full items-center gap-2.5 px-4 py-2 text-left text-sm text-red-600 hover:bg-red-50">
-              <Icon name="trash" /> Delete account…
-            </button>
-          </div>
+          <button
+            role="menuitem"
+            onClick={() => {
+              setOpen(false);
+              onSignOut();
+            }}
+            className="flex w-full items-center gap-2.5 px-4 py-2 text-left text-sm text-stone-700 hover:bg-stone-100"
+          >
+            <Icon name="logout" /> Sign out
+          </button>
+          <button role="menuitem" onClick={() => void deleteAccount()} className="flex w-full items-center gap-2.5 px-4 py-2 text-left text-sm text-red-600 hover:bg-red-50">
+            <Icon name="trash" /> Delete account…
+          </button>
         </div>
       )}
     </div>

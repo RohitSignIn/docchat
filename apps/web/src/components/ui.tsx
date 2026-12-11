@@ -23,6 +23,13 @@ const paths = {
   up: "M7 10v11M3 10h4l4-8a2 2 0 0 1 2 2v5h6a2 2 0 0 1 2 2.3l-1.4 7A2 2 0 0 1 17.6 21H7",
   down: "M17 14V3m4 11h-4l-4 8a2 2 0 0 1-2-2v-5H5a2 2 0 0 1-2-2.3l1.4-7A2 2 0 0 1 6.4 3H17",
   send: "M5 12h14m-6-6 6 6-6 6",
+  menu: "M4 6h16M4 12h16M4 18h16",
+  search: "M21 21l-4.3-4.3M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14Z",
+  stop: "M7 7h10v10H7z",
+  sparkle: "M12 3l1.9 5.6L19.5 10l-5.6 1.9L12 17.5l-1.9-5.6L4.5 10l5.6-1.4L12 3Z",
+  arrowUp: "M12 19V5m0 0-6 6m6-6 6 6",
+  layers: "M12 3 3 8l9 5 9-5-9-5Zm-9 9 9 5 9-5M3 16l9 5 9-5",
+  retry: "M4 4v6h6M20 20v-6h-6M5.6 15a7 7 0 0 0 12.3 1.6M18.4 9A7 7 0 0 0 6.1 7.4",
 } as const;
 export type IconName = keyof typeof paths;
 
@@ -38,7 +45,7 @@ export function Icon({ name, className = "h-4 w-4" }: { name: IconName; classNam
 
 type Variant = "primary" | "secondary" | "ghost" | "danger";
 const variants: Record<Variant, string> = {
-  primary: "bg-stone-900 text-white hover:bg-stone-700 disabled:bg-stone-400",
+  primary: "bg-indigo-600 text-white shadow-sm hover:bg-indigo-700 disabled:bg-indigo-300",
   secondary: "border border-stone-300 bg-white text-stone-800 hover:border-stone-500 hover:bg-stone-50",
   ghost: "text-stone-600 hover:bg-stone-100 hover:text-stone-900",
   danger: "bg-red-600 text-white hover:bg-red-700",
@@ -55,7 +62,7 @@ export function Button({
   return (
     <button
       {...props}
-      className={`inline-flex items-center justify-center gap-1.5 rounded-lg font-medium transition focus:outline-none focus-visible:ring-2 focus-visible:ring-stone-900 focus-visible:ring-offset-1 disabled:cursor-not-allowed disabled:opacity-50 ${
+      className={`inline-flex items-center justify-center gap-1.5 rounded-lg font-medium transition focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-1 disabled:cursor-not-allowed disabled:opacity-50 ${
         size === "sm" ? "px-2.5 py-1 text-xs" : "px-3.5 py-2 text-sm"
       } ${variants[variant]} ${className}`}
     >
@@ -70,6 +77,7 @@ export function Button({
 const tones = {
   green: "bg-green-50 text-green-800 ring-green-200",
   blue: "bg-blue-50 text-blue-800 ring-blue-200",
+  indigo: "bg-indigo-50 text-indigo-700 ring-indigo-200",
   red: "bg-red-50 text-red-800 ring-red-200",
   amber: "bg-amber-50 text-amber-900 ring-amber-200",
   gray: "bg-stone-100 text-stone-700 ring-stone-200",
@@ -252,7 +260,7 @@ export function UiProvider({ children }: { children: ReactNode }) {
                     const dot = e.target.value.lastIndexOf(".");
                     e.target.setSelectionRange(0, dot > 0 ? dot : e.target.value.length);
                   }}
-                  className="mt-1 w-full rounded-lg border border-stone-300 px-3 py-2 outline-none focus:border-stone-900"
+                  className="mt-1 w-full rounded-lg border border-stone-300 px-3 py-2 outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100"
                 />
               </label>
             )}

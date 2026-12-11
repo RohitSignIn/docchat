@@ -6,5 +6,8 @@
 }
 
 body {
-  @apply bg-stone-50 text-stone-900;
+  @apply bg-stone-100 text-stone-900;
 }
+
+/* thin, quiet scrollbars in panels */
+* { scrollbar-width: thin; scrollbar-color: #d6d3d1 transparent; }
