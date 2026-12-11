@@ -4,7 +4,7 @@ Sign up, upload your own PDFs, Word files or text, and ask questions. Every answ
 from** (document, version, page, section and the exact passage). If your documents don't contain the
 answer, DocChat **says so instead of guessing**.
 
-- **Live:** _<deployed URL goes here>_ (free tier: the first request after idling can take ~1 min to wake up)
+- **Live:** **https://docchat-virallens.vercel.app** (sign up with any email; uploads up to 4 MB on the hosted version)
 - **Stack:** TypeScript everywhere · Next.js 16 + Tailwind 4 (web) · Express 5 (API) · Postgres + pgvector ·
   OpenAI `text-embedding-3-small` (embeddings) + `gpt-4.1-mini` (answers)
 
@@ -31,7 +31,7 @@ Neon Postgres database, then on Render choose *New → Blueprint* for this repo 
 
 **Tests:**
 - `npm test` runs unit tests for citation validation, prompt-injection tag escaping, table-aware chunking and PDF row reconstruction.
-- `scripts/e2e.sh` is the end-to-end scenario I ran against the app. It uses two users, uploads two editions of a 59-page IRS
+- `scripts/e2e.sh` (set `BASE=https://docchat-virallens.vercel.app/api` to target the live site) is the end-to-end scenario I ran, both locally and against production. It uses two users, uploads two editions of a 59-page IRS
   publication full of tables, then checks versioning, isolation, an injection memo and deletion.
 
 ---
@@ -115,7 +115,7 @@ Code map: `apps/api/src/ingest/` (parse, chunk, pipeline) · `apps/api/src/rag/`
 | Postgres + pgvector, one database | Vectors, full-text, relational data and transactions together. The version swap and delete are atomic. | Fine up to millions of chunks; past that, look at a dedicated vector store. |
 | PGlite locally, Postgres in production, behind one `db.query` | Reviewers run it with no Docker and no database setup. Production uses a managed database. | Two engines to keep compatible (same SQL; tested on both paths). |
 | Hybrid retrieval (vector + Postgres full-text, reciprocal-rank fusion) | Embeddings miss exact terms: form numbers, codes, names, figures. | A small amount of extra SQL. |
-| Ingestion runs in-process in the background, UI polls | Simple, and good enough for one instance. | No durable queue. Uploads still in progress during a restart are marked "failed, please re-upload". |
+| Ingestion runs in the upload's function after responding (`waitUntil`), UI polls | No queue infrastructure needed. | Bounded by the function's max duration. No retries: a crashed job is marked "failed, please re-upload" after 10 min. |
 | Non-streaming answers | Citation validation needs the whole answer before showing it. Streaming would show text that might then be withdrawn. | You wait 2–5 s with a "Searching your documents…" state. |
 | `gpt-4.1-mini`, temperature 0 | Fast, cheap, follows "cite or say NOT_FOUND" reliably. | Configurable via `OPENAI_CHAT_MODEL`. |
 | One chat thread per user, scoped by optional document checkboxes | Covers "ask only these documents" without building conversation management. | No multiple named conversations. |
@@ -137,7 +137,8 @@ Code map: `apps/api/src/ingest/` (parse, chunk, pipeline) · `apps/api/src/rag/`
 2. **Over-refusal versus hallucination.** The similarity threshold and "no citation means not found" trade some recall for precision. Users may get "not found" when the answer is there but phrased differently. It needs an eval set and threshold tuning per corpus, plus a "show closest passages" fallback.
 3. **Citation-faithfulness gap.** A citation proves the passage was retrieved, not that it supports the sentence. A model can attach a real `[S1]` to an unsupported claim. Next step: an entailment check per sentence (a second, cheap LLM pass or an NLI model).
 4. **Third-party data handling.** Document text is sent to OpenAI. For truly sensitive corpora that needs zero-data-retention or a self-hosted model, and the privacy page must say so.
-5. **Single instance, no durable job queue.** Fine for a demo. Real traffic needs a queue (e.g. pg-boss), multiple workers and per-user quotas on uploads and LLM spend.
+5. **No durable job queue, and per-instance rate limits.** On serverless, the in-memory rate limiter counts per instance, and indexing has no retries. Real traffic needs a queue (e.g. pg-boss or Vercel Queues), a shared rate limiter (Postgres or Redis) and per-user quotas on uploads and LLM spend.
+6. **Upload size on the hosted version.** Vercel limits function request bodies to 4.5 MB, so the hosted app caps uploads at 4 MB. Long PDFs are often bigger. The fix is a direct-to-storage upload (e.g. Vercel Blob with a signed URL), with the blob deleted right after parsing so "delete means gone" still holds.
 
 ---
 

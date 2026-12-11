@@ -57,6 +57,10 @@ interface Glyph {
 
 async function parsePdf(buf: Buffer): Promise<ParsedDoc> {
   const pdfjs = await import("pdfjs-dist/legacy/build/pdf.mjs");
+  // pdf.js loads its worker with a runtime dynamic import that serverless bundlers can't trace.
+  // Importing it statically here bundles it, and exposing it on globalThis makes pdf.js run it in-process.
+  const g = globalThis as { pdfjsWorker?: unknown };
+  g.pdfjsWorker ??= await import("pdfjs-dist/legacy/build/pdf.worker.mjs");
   let doc;
   try {
     doc = await pdfjs.getDocument({
@@ -68,6 +72,7 @@ async function parsePdf(buf: Buffer): Promise<ParsedDoc> {
     }).promise;
   } catch (e: any) {
     if (e?.name === "PasswordException") throw new ParseError("This PDF is password-protected.");
+    console.error("[parse] pdf open failed:", e?.name, e?.message);
     throw new ParseError("Could not read this PDF (it may be corrupted).");
   }
 
