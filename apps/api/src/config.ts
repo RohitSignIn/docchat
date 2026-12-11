@@ -1,7 +1,8 @@
 import { z } from "zod";
 
 const Env = z.object({
-  PORT: z.coerce.number().default(4000),
+  // Not PORT: on single-service hosts PORT belongs to the Next.js server in front of us.
+  API_PORT: z.coerce.number().default(4000),
   NODE_ENV: z.string().default("development"),
   // Empty => embedded PGlite (file-backed) for zero-setup local runs.
   DATABASE_URL: z.string().optional().default(""),
