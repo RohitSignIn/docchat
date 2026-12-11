@@ -77,3 +77,33 @@ CREATE TABLE IF NOT EXISTS message_documents (
   PRIMARY KEY (message_id, document_id)
 );
 CREATE INDEX IF NOT EXISTS message_documents_doc_idx ON message_documents (user_id, document_id);
+
+-- ---------------------------------------------------------------- v2: conversations, feedback, summaries
+CREATE TABLE IF NOT EXISTS conversations (
+  id         uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  user_id    uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  title      text NOT NULL,
+  created_at timestamptz NOT NULL DEFAULT now(),
+  updated_at timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS conversations_user_idx ON conversations (user_id, updated_at DESC);
+
+ALTER TABLE messages ADD COLUMN IF NOT EXISTS conversation_id uuid REFERENCES conversations(id) ON DELETE CASCADE;
+-- Passages shown with a "not found" answer (never used as an answer; deleted with their document like citations).
+ALTER TABLE messages ADD COLUMN IF NOT EXISTS closest jsonb NOT NULL DEFAULT '[]'::jsonb;
+ALTER TABLE messages ADD COLUMN IF NOT EXISTS feedback smallint;      -- 1 helpful, -1 not helpful
+ALTER TABLE messages ADD COLUMN IF NOT EXISTS feedback_reason text;
+CREATE INDEX IF NOT EXISTS messages_conversation_idx ON messages (conversation_id, created_at);
+
+-- AI-generated overview of a version; derived from the document, so it lives (and dies) with the version row.
+ALTER TABLE document_versions ADD COLUMN IF NOT EXISTS summary text;
+ALTER TABLE document_versions ADD COLUMN IF NOT EXISTS suggested_questions jsonb;
+
+-- Messages from before conversations existed go into one "Earlier chat" per user (no-op once migrated).
+INSERT INTO conversations (user_id, title)
+  SELECT DISTINCT m.user_id, 'Earlier chat' FROM messages m
+  WHERE m.conversation_id IS NULL
+    AND NOT EXISTS (SELECT 1 FROM conversations c WHERE c.user_id = m.user_id AND c.title = 'Earlier chat');
+UPDATE messages m SET conversation_id = (
+  SELECT c.id FROM conversations c WHERE c.user_id = m.user_id AND c.title = 'Earlier chat' ORDER BY c.created_at LIMIT 1
+) WHERE m.conversation_id IS NULL;

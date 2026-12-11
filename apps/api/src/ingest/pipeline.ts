@@ -4,6 +4,7 @@ import { db, toVector } from "../db.js";
 import { embed, providerErrorMessage } from "../llm.js";
 import { parseFile, ParseError } from "./parse.js";
 import { chunkLines } from "./chunk.js";
+import { summarize } from "./summary.js";
 
 type FileType = "pdf" | "docx" | "txt" | "md";
 
@@ -91,7 +92,14 @@ async function processVersion(userId: string, documentId: string, versionId: str
     if (!docName) return; // deleted while we were parsing
 
     // Embed with document name + section heading as context; store the raw content for citations.
-    const vectors = await embed(chunks.map((c) => `${docName}${c.heading ? ` — ${c.heading}` : ""}\n${c.content}`));
+    // The overview (summary + starter questions) is generated alongside; it never fails the ingestion.
+    const [vectors, overview] = await Promise.all([
+      embed(chunks.map((c) => `${docName}${c.heading ? ` — ${c.heading}` : ""}\n${c.content}`)),
+      summarize(docName, chunks).catch((e) => {
+        console.error("[ingest] summary failed", versionId, (e as Error).message);
+        return null;
+      }),
+    ]);
 
     await db.tx(async (q) => {
       // Document may have been deleted, or a newer version may have gone live, while we embedded.
@@ -129,8 +137,17 @@ async function processVersion(userId: string, documentId: string, versionId: str
         [documentId, userId, versionId],
       );
       await q.query(
-        `UPDATE document_versions SET status='ready', page_count=$1, chunk_count=$2, warnings=$3 WHERE id=$4 AND user_id=$5`,
-        [parsed.pageCount, chunks.length, parsed.warnings.join(" ") || null, versionId, userId],
+        `UPDATE document_versions SET status='ready', page_count=$1, chunk_count=$2, warnings=$3, summary=$4,
+           suggested_questions=$5::jsonb WHERE id=$6 AND user_id=$7`,
+        [
+          parsed.pageCount,
+          chunks.length,
+          parsed.warnings.join(" ") || null,
+          overview?.summary ?? null,
+          overview ? JSON.stringify(overview.questions) : null,
+          versionId,
+          userId,
+        ],
       );
     });
   } catch (e) {

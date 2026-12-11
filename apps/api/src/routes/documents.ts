@@ -27,7 +27,8 @@ documentsRouter.get("/", async (req, res) => {
   );
   const { rows: versions } = await db.query(
     `SELECT id, document_id AS "documentId", version, status, error, warnings, page_count AS "pageCount",
-            chunk_count AS "chunkCount", size_bytes AS "sizeBytes", created_at AS "createdAt"
+            chunk_count AS "chunkCount", size_bytes AS "sizeBytes", summary,
+            suggested_questions AS "suggestedQuestions", created_at AS "createdAt"
      FROM document_versions WHERE user_id = $1 ORDER BY version DESC`,
     [userId],
   );

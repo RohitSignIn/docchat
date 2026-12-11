@@ -75,3 +75,15 @@ test("glyphs with wide gaps become table cells", () => {
   ];
   assert.deepEqual(joinRow(words), { text: "Hello world", cells: 1 });
 });
+
+test("highlight picks the passage sentence that supports the claim, weighting figures", async () => {
+  const { bestSupportingSentence, claimsByCitation } = await import("./highlight.js");
+  const answer = "The wage base for 2026 is $184,500 [1]. Medicare has no wage base [2][1].";
+  const claims = claimsByCitation(answer);
+  assert.deepEqual(claims.get(1), ["The wage base for 2026 is $184,500.", "Medicare has no wage base."]);
+  const passage =
+    "Social security and Medicare taxes have different rates. The social security wage base limit is $184,500 for 2026. " +
+    "There is no wage base limit for Medicare tax. Employers must also file Form 941.";
+  assert.equal(bestSupportingSentence(passage, ["The wage base for 2026 is $184,500."]), "The social security wage base limit is $184,500 for 2026.");
+  assert.equal(bestSupportingSentence(passage, ["Penguins live in Antarctica."]), null);
+});
