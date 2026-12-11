@@ -42,7 +42,11 @@ export function AuthShell({
         className="pointer-events-none absolute -top-40 left-1/2 h-[480px] w-[720px] -translate-x-1/2 rounded-full bg-indigo-200/40 blur-3xl"
       />
       <div className="relative w-full max-w-[400px]">
-        <div className="mb-6 flex flex-col items-center text-center">
+        <Link
+          href="/"
+          aria-label="DocChat home"
+          className="mb-6 flex flex-col items-center rounded-2xl text-center focus:outline-none focus-visible:ring-4 focus-visible:ring-indigo-100"
+        >
           <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-gradient-to-br from-indigo-500 to-violet-600 text-white shadow-lg shadow-indigo-200">
             <Icon name="sparkle" className="h-5 w-5" />
           </div>
@@ -52,7 +56,7 @@ export function AuthShell({
           <div className="text-xs text-stone-500">
             Your documents. Your answers.
           </div>
-        </div>
+        </Link>
         <div className="rounded-2xl border border-stone-200 bg-surface p-7 shadow-[0_8px_30px_rgb(0,0,0,0.05)] sm:p-8">
           <h1 className="text-xl font-semibold tracking-tight text-stone-900">
             {title}
@@ -80,6 +84,17 @@ export function AuthShell({
             />
           </svg>
           Your documents are private and accessible only to you.
+        </p>
+        <p className="mt-2 text-center text-xs text-stone-400">
+          Built by Bhagwan Singh for the ViralLens take-home ·{" "}
+          <a
+            href="https://github.com/RohitSignIn/docchat-virallens"
+            target="_blank"
+            rel="noreferrer"
+            className="whitespace-nowrap font-medium text-stone-500 hover:text-stone-800 hover:underline"
+          >
+            Source on GitHub
+          </a>
         </p>
       </div>
     </main>
