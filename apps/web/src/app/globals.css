@@ -10,4 +10,7 @@ body {
 }
 
 /* thin, quiet scrollbars in panels */
-* { scrollbar-width: thin; scrollbar-color: #d6d3d1 transparent; }
+* {
+  scrollbar-width: thin;
+  scrollbar-color: #d6d3d1 transparent;
+}

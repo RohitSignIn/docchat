@@ -117,3 +117,28 @@ documentsRouter.patch("/:id", async (req, res) => {
   if (!rows[0]) return res.status(404).json({ error: "Not found" });
   res.json({ document: rows[0] });
 });
+
+/**
+ * The extracted text of the current version, in reading order, for the in-app viewer.
+ * Original files are never stored, so this (what DocChat actually searches) is what we can show.
+ */
+documentsRouter.get("/:id/text", async (req, res) => {
+  const userId = (req as unknown as AuthedRequest).userId;
+  const id = Uuid.safeParse(req.params.id);
+  if (!id.success) return res.status(404).json({ error: "Not found" });
+  const doc = await db.query<{ id: string; name: string; version: number; pageCount: number | null }>(
+    `SELECT d.id, d.name, v.version, v.page_count AS "pageCount"
+       FROM documents d JOIN document_versions v ON v.id = d.current_version_id
+      WHERE d.id = $1 AND d.user_id = $2 AND v.user_id = $2`,
+    [id.data, userId],
+  );
+  if (!doc.rows[0]) return res.status(404).json({ error: "Not found" });
+  const { rows } = await db.query(
+    `SELECT c.ordinal, c.page_start AS "pageStart", c.page_end AS "pageEnd", c.heading, c.content, c.suspicious
+       FROM chunks c JOIN documents d ON d.id = c.document_id AND c.version_id = d.current_version_id
+      WHERE c.document_id = $1 AND c.user_id = $2
+      ORDER BY c.ordinal`,
+    [id.data, userId],
+  );
+  res.json({ document: { ...doc.rows[0], version: Number(doc.rows[0].version) }, chunks: rows });
+});

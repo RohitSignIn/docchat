@@ -70,10 +70,16 @@ export async function api<T>(path: string, init: RequestInit = {}): Promise<T> {
   const res = await fetch(`/api${path}`, {
     ...init,
     credentials: "same-origin",
-    headers: isForm ? init.headers : { "content-type": "application/json", ...init.headers },
+    headers: isForm
+      ? init.headers
+      : { "content-type": "application/json", ...init.headers },
   });
   const data = await res.json().catch(() => ({}));
-  if (!res.ok) throw new ApiError(res.status, data.error ?? `Request failed (${res.status})`);
+  if (!res.ok)
+    throw new ApiError(
+      res.status,
+      data.error ?? `Request failed (${res.status})`,
+    );
   return data as T;
 }
 
@@ -93,12 +99,22 @@ export async function ask(
     signal,
     method: "POST",
     credentials: "same-origin",
-    headers: { "content-type": "application/json", accept: "text/event-stream" },
+    headers: {
+      "content-type": "application/json",
+      accept: "text/event-stream",
+    },
     body: JSON.stringify(body),
   });
-  if (!res.ok || !res.headers.get("content-type")?.includes("text/event-stream") || !res.body) {
+  if (
+    !res.ok ||
+    !res.headers.get("content-type")?.includes("text/event-stream") ||
+    !res.body
+  ) {
     const data = await res.json().catch(() => ({}));
-    throw new ApiError(res.status, data.error ?? `Request failed (${res.status})`);
+    throw new ApiError(
+      res.status,
+      data.error ?? `Request failed (${res.status})`,
+    );
   }
   const reader = res.body.pipeThrough(new TextDecoderStream()).getReader();
   let buf = "";
@@ -116,8 +132,12 @@ export async function ask(
       const parsed = JSON.parse(data);
       if (event === "stage") onStage(parsed as Stage);
       else if (event === "done") return parsed as AskResult;
-      else if (event === "error") throw new ApiError(500, parsed.error ?? "Something went wrong");
+      else if (event === "error")
+        throw new ApiError(500, parsed.error ?? "Something went wrong");
     }
   }
-  throw new ApiError(500, "The connection closed before the answer arrived. Please try again.");
+  throw new ApiError(
+    500,
+    "The connection closed before the answer arrived. Please try again.",
+  );
 }
