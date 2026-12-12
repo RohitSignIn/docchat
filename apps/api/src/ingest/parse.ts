@@ -13,9 +13,13 @@ export interface Line {
 }
 export interface ParsedDoc {
   lines: Line[];
+  /** Images worth reading (big enough, deduplicated later); their text is added by images.ts. */
+  images: ImageRef[];
   pageCount: number | null;
   warnings: string[];
 }
+
+import { bigEnough, hashKey, imageSize, rawToJpeg, type ImageRef } from "./images.js";
 
 export class ParseError extends Error {}
 
@@ -77,12 +81,14 @@ async function parsePdf(buf: Buffer): Promise<ParsedDoc> {
   }
 
   const lines: Line[] = [];
+  const images: ImageRef[] = [];
   const warnings: string[] = [];
   let tableSeq = 0;
   let emptyPages = 0;
 
   for (let p = 1; p <= doc.numPages; p++) {
     const page = await doc.getPage(p);
+    const pageImages = await pdfPageImages(page, pdfjs.OPS, p, images.length);
     const content = await page.getTextContent();
     const glyphs: Glyph[] = [];
     for (const it of content.items as any[]) {
@@ -93,7 +99,8 @@ async function parsePdf(buf: Buffer): Promise<ParsedDoc> {
     const pageWidth = (page.view[2] ?? 612) - (page.view[0] ?? 0);
     page.cleanup();
     if (glyphs.length === 0) {
-      emptyPages++;
+      if (pageImages.length) images.push(...pageImages.map((im) => ({ ...im, at: lines.length })));
+      else emptyPages++;
       continue;
     }
     const pageLines = readingOrder(groupIntoLines(glyphs), pageWidth);
@@ -114,15 +121,64 @@ async function parsePdf(buf: Buffer): Promise<ParsedDoc> {
       }
       prevWasTable = isTable;
     }
+    // Images go after the page's text (their position on the page isn't tracked).
+    images.push(...pageImages.map((im) => ({ ...im, at: lines.length })));
   }
   await doc.cleanup();
   await doc.loadingTask?.destroy?.();
 
   if (emptyPages === doc.numPages) {
-    throw new ParseError("No extractable text found. This looks like a scanned/image-only PDF; OCR is not supported yet.");
+    throw new ParseError("No text or readable images found in this PDF.");
   }
-  if (emptyPages > 0) warnings.push(`${emptyPages} page(s) had no extractable text (images/scans are skipped).`);
-  return { lines, pageCount: doc.numPages, warnings };
+  if (emptyPages > 0) warnings.push(`${emptyPages} page(s) had no text or readable images.`);
+  return { lines, images, pageCount: doc.numPages, warnings };
+}
+
+/** Max images collected per document before deduplication; the rest are never decoded. */
+const MAX_COLLECT = 60;
+
+/** Images drawn on a page, as JPEG. Icons and tiny images are skipped here. */
+async function pdfPageImages(page: any, OPS: Record<string, number>, p: number, already: number): Promise<Omit<ImageRef, "at">[]> {
+  if (already >= MAX_COLLECT) return [];
+  let ops: { fnArray: number[]; argsArray: any[][] };
+  try {
+    ops = await page.getOperatorList();
+  } catch {
+    return [];
+  }
+  const out: Omit<ImageRef, "at">[] = [];
+  const ids = new Set<string>();
+  for (let i = 0; i < ops.fnArray.length && already + out.length < MAX_COLLECT; i++) {
+    const fn = ops.fnArray[i];
+    if (fn !== OPS.paintImageXObject && fn !== OPS.paintInlineImageXObject) continue;
+    const arg = ops.argsArray[i]?.[0];
+    let img: any = arg;
+    if (typeof arg === "string") {
+      if (ids.has(arg)) continue;
+      ids.add(arg);
+      img = await pdfObject(arg.startsWith("g_") ? page.commonObjs : page.objs, arg);
+    }
+    if (!img?.data || !bigEnough(img.width, img.height)) continue;
+    const data = rawToJpeg(img);
+    if (data) out.push({ page: p, mime: "image/jpeg", data, key: hashKey(data) });
+  }
+  return out;
+}
+
+/** pdf.js resolves image objects asynchronously; some never resolve (unsupported encodings). */
+function pdfObject(store: any, id: string): Promise<any> {
+  return new Promise((resolve) => {
+    const t = setTimeout(() => resolve(null), 5000);
+    try {
+      store.get(id, (o: unknown) => {
+        clearTimeout(t);
+        resolve(o);
+      });
+    } catch {
+      clearTimeout(t);
+      resolve(null);
+    }
+  });
 }
 
 function groupIntoLines(glyphs: Glyph[]): Glyph[][] {
@@ -233,12 +289,37 @@ function median(xs: number[]) {
 async function parseDocx(buf: Buffer): Promise<ParsedDoc> {
   const mammoth = await import("mammoth");
   let html: string;
+  // Pictures are swapped for numbered placeholders; their bytes are kept for images.ts.
+  const pics: { mime: ImageRef["mime"]; data: Buffer }[] = [];
+  const OK = new Set(["image/png", "image/jpeg", "image/gif", "image/webp"]);
   try {
-    html = (await mammoth.convertToHtml({ buffer: buf })).value;
+    html = (
+      await mammoth.convertToHtml(
+        { buffer: buf },
+        {
+          convertImage: mammoth.images.imgElement(async (image: any) => {
+            const type = String(image.contentType ?? "").toLowerCase().replace("image/jpg", "image/jpeg");
+            if (!OK.has(type)) return { src: "" };
+            const data = Buffer.from(await image.read());
+            const size = imageSize(data);
+            if (size && !bigEnough(size.width, size.height)) return { src: "" };
+            pics.push({ mime: type as ImageRef["mime"], data });
+            return { src: `docchat-image:${pics.length - 1}` };
+          }),
+        },
+      )
+    ).value;
   } catch {
     throw new ParseError("Could not read this Word document.");
   }
   const lines: Line[] = [];
+  const images: ImageRef[] = [];
+  const takeImages = (html: string) => {
+    for (const m of html.matchAll(/docchat-image:(\d+)/g)) {
+      const pic = pics[Number(m[1])];
+      if (pic) images.push({ page: null, at: lines.length, mime: pic.mime, data: pic.data, key: hashKey(pic.data) });
+    }
+  };
   let tableSeq = 0;
   // mammoth emits simple, predictable HTML: <h1-6>, <p>, <ul>/<ol>/<li>, <table><tr><td>.
   const blockRe = /<table>([\s\S]*?)<\/table>|<(h[1-6]|p|li)>([\s\S]*?)<\/\2>/g;
@@ -249,13 +330,15 @@ async function parseDocx(buf: Buffer): Promise<ParsedDoc> {
         const cells = [...tr[1]!.matchAll(/<t[dh][^>]*>([\s\S]*?)<\/t[dh]>/g)].map((c) => htmlText(c[1]!));
         if (cells.some(Boolean)) lines.push({ text: `| ${cells.join(" | ")} |`, page: null, kind: "table", tableId: tableSeq });
       }
+      takeImages(m[1]);
     } else {
       const text = htmlText(m[3]!);
       if (text) lines.push({ text: m[2] === "li" ? `- ${text}` : text, page: null, kind: m[2]!.startsWith("h") ? "heading" : "text" });
+      takeImages(m[3]!);
     }
   }
-  if (!lines.length) throw new ParseError("This Word document has no text.");
-  return { lines, pageCount: null, warnings: [] };
+  if (!lines.length && !images.length) throw new ParseError("This Word document has no text or readable images.");
+  return { lines, images, pageCount: null, warnings: [] };
 }
 
 function htmlText(s: string) {
@@ -296,5 +379,5 @@ function parseText(src: string, markdown: boolean): ParsedDoc {
     prevTable = isTable;
   }
   if (!lines.length) throw new ParseError("This file is empty.");
-  return { lines, pageCount: null, warnings: [] };
+  return { lines, images: [], pageCount: null, warnings: [] };
 }

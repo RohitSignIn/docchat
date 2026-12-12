@@ -109,3 +109,15 @@ could have shown:
 - **A rule it held, correctly.** When adding "closest passages" to "not found" answers, it also linked those
   answers to the documents they quote, so deleting a document still deletes every chat message containing its
   text. That's the "delete means gone" rule in `CLAUDE.md` doing its job.
+
+### 7. Reading images (13 Dec)
+- **Checked against images it couldn't cheat on.** The test files carry their key facts only as pixels: a bar
+  chart, a fully scanned receipt and an org chart inside a Word file. All three questions were answered and
+  cited, and the logo on every page was skipped.
+- **A misread number, caught by reading the output.** In the chart's transcript the model wrote one value as
+  "¹.59" next to the title, though it listed "West: 1.59" correctly below. The answer was right, but it's the
+  kind of error that could make one wrong. That's why every document with image text carries a "read by AI,
+  check figures" warning, and why it's listed as a product risk.
+- **Kept the tests runnable.** The first layout put the vision call in the same module as the pure image helpers,
+  which the unit tests import without API keys. They were split: `images.ts` (decoding, sizing, lines) and
+  `imageText.ts` (the model call).

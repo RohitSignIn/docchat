@@ -242,6 +242,7 @@ const FORMATS: { badge: string; label: string; detail: string; tone: string; ico
   { badge: "TXT", label: "Plain text", detail: "Notes and exports", tone: "bg-stone-200 text-stone-600 ring-stone-300 dark:text-stone-800" },
   { badge: "MD", label: "Markdown", detail: "Docs and READMEs", tone: "bg-indigo-50 text-indigo-500 ring-indigo-200 dark:text-indigo-800" },
   { badge: "", label: "Tables", detail: "Columns stay aligned", tone: "bg-green-50 text-green-600 ring-green-200", icon: "table" },
+  { badge: "IMG", label: "Images", detail: "Charts and scans read", tone: "bg-amber-50 text-amber-600 ring-amber-200 dark:text-amber-300" },
 ];
 
 function Formats() {
@@ -251,7 +252,7 @@ function Formats() {
         <p className="text-center text-xs font-semibold uppercase tracking-wider text-stone-400 md:text-left">
           Works with
         </p>
-        <ul className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
+        <ul className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6 lg:gap-2.5">
           {FORMATS.map((f, i) => (
             <li
               key={f.label}
@@ -265,7 +266,7 @@ function Formats() {
               </span>
               <span className="min-w-0">
                 <span className="block text-sm font-semibold text-stone-900">{f.label}</span>
-                <span className="block truncate text-xs text-stone-500">{f.detail}</span>
+                <span className="block text-xs leading-4 text-stone-500">{f.detail}</span>
               </span>
             </li>
           ))}
@@ -353,7 +354,7 @@ function HowItWorks() {
   const steps: { title: string; body: string; snippet: React.ReactNode }[] = [
     {
       title: "Upload",
-      body: "Drop in a PDF, Word file, text or Markdown. It's ready in seconds, with a short overview.",
+      body: "Drop in a PDF, Word file, text or Markdown. Charts and scans inside are read too. It's ready in seconds, with a short overview.",
       snippet: <UploadSnippet />,
     },
     {

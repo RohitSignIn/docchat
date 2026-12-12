@@ -14,6 +14,14 @@ const Env = z.object({
   MAX_UPLOAD_MB: z.coerce.number().default(20),
   // Minimum cosine similarity for the best chunk before we even ask the LLM.
   MIN_SIMILARITY: z.coerce.number().default(0.25),
+  // Images in documents (charts, scans, screenshots) are turned into text with the vision model.
+  IMAGE_TEXT: z
+    .string()
+    .optional()
+    .transform((v) => v !== "false"),
+  OPENAI_VISION_MODEL: z.string().default("gpt-4.1-mini"),
+  // Distinct images read per document; caps cost and processing time.
+  MAX_IMAGES_PER_DOC: z.coerce.number().int().min(0).default(20),
   // Public URL of the web app: used in reset links and the Google redirect. Never taken from request headers.
   APP_URL: z.string().url().default("http://localhost:3000"),
   // Optional: password-reset email via Resend (https://resend.com). Without it, local runs log the link.

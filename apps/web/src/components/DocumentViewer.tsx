@@ -191,7 +191,8 @@ export function DocumentViewer({
         </label>
         <p className="mt-1.5 text-[11px] leading-4 text-stone-400">
           Showing the text DocChat extracted and searches. The original file
-          isn&apos;t stored, so layout and images aren&apos;t shown.
+          isn&apos;t stored, so layout isn&apos;t shown; text read from images is
+          marked [Image].
         </p>
       </div>
 

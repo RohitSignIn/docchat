@@ -4,6 +4,7 @@ import { db, toVector } from "../db.js";
 import { embed, providerErrorMessage } from "../llm.js";
 import { parseFile, ParseError } from "./parse.js";
 import { chunkLines } from "./chunk.js";
+import { addImageText } from "./imageText.js";
 import { summarize } from "./summary.js";
 
 type FileType = "pdf" | "docx" | "txt" | "md";
@@ -86,10 +87,20 @@ export async function startIngest(args: {
 async function processVersion(userId: string, documentId: string, versionId: string, buf: Buffer, type: FileType) {
   try {
     const parsed = await parseFile(buf, type);
-    const chunks = chunkLines(parsed.lines);
-    if (!chunks.length) throw new ParseError("No text could be extracted from this file.");
     const docName = (await db.query<{ name: string }>(`SELECT name FROM documents WHERE id=$1 AND user_id=$2`, [documentId, userId])).rows[0]?.name;
     if (!docName) return; // deleted while we were parsing
+
+    // Charts, scans and screenshots: read with the vision model and placed where the image appeared.
+    const img = await addImageText(parsed.lines, parsed.images, docName);
+    if (img.read) parsed.warnings.push(`Text from ${img.read} image(s) was read by AI; check figures against the original.`);
+    if (img.skipped) parsed.warnings.push(`${img.skipped} more image(s) were not read (limit per document).`);
+    if (img.failed) parsed.warnings.push(`${img.failed} image(s) could not be read.`);
+    const chunks = chunkLines(img.lines);
+    if (!chunks.length) {
+      throw new ParseError(
+        parsed.images.length ? "No text found. The images in this file didn't contain readable text." : "No text could be extracted from this file.",
+      );
+    }
 
     // Embed with document name + section heading as context; store the raw content for citations.
     // The overview (summary + starter questions) is generated alongside; it never fails the ingestion.

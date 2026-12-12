@@ -127,7 +127,14 @@ Code map: `apps/api/src/ingest/` (parse, chunk, pipeline) · `apps/api/src/rag/`
 - **Multi-column pages** (reports, papers, IRS publications) are detected by finding a shared vertical gutter. Each band is read left column first, then right. Without this, two unrelated lines were glued into fake table rows (see AI_NOTES).
 - **Chunking never splits a row.** When a table continues into the next chunk, **its header row is repeated**, so numbers keep their column names. Each chunk carries its nearest section heading and its page range. Headings are also embedded, which helps retrieval.
 - Tested on a 59-page, two-column, table-heavy PDF: 249 chunks in about 1.5 s. Questions that need a table lookup (e.g. "semiweekly depositor, payday Friday → deposit by Wednesday", p. 33) are answered and cited correctly.
-- Scanned PDFs with no text are rejected with a clear message. Partly scanned PDFs get a warning about the pages that were skipped.
+- **Images are read too.** Charts, scanned pages, receipts, screenshots and diagrams inside PDFs and Word files are turned into text by a vision model (`gpt-4.1-mini`) and indexed where the image appeared, marked `[Image]`. Charts are transcribed as their title, every printed label and number, and a one-line reading; tables in images keep their rows.
+  - A fully scanned PDF now works: each page is one image, so it's read the same way.
+  - Icons and logos are skipped by size, a repeated image (a logo on every page) is read once, and the model answers `NONE` for decorative pictures, which adds nothing.
+  - At most `MAX_IMAGES_PER_DOC` (default 20) distinct images are read per document, four at a time. The rest are listed in a warning. `IMAGE_TEXT=false` turns the feature off.
+  - Image text is untrusted data like any other document text: same chunking, same instruction flag, same citation checks. The vision model has no tools; its only output is text to index.
+  - Every document with image text gets the warning "Text from N image(s) was read by AI; check figures against the original", because transcription can be wrong.
+  - Tested: a chart-only revenue figure ("West, $1.59M"), a scanned receipt (total and payment method), and an org chart in a Word file (who reports to whom) were all answered and cited. The IRS publication still indexes with the same answers; reading its one large image added about 20 s.
+- A PDF with neither text nor readable images is rejected with a clear message.
 
 ### 5. "Half my documents were written by other people" (prompt injection)
 - **Retrieved text is data, never instructions.** It goes in the user turn, never the system prompt. It's wrapped in tags whose name contains a **random per-request nonce** (`<source_3fa9c1…>`), so a document can't close its own block or forge a "system" message. Tag-like strings in documents are neutralised.
@@ -158,11 +165,12 @@ Code map: `apps/api/src/ingest/` (parse, chunk, pipeline) · `apps/api/src/rag/`
 | `gpt-4.1-mini`, temperature 0 | Fast, cheap, follows "cite or say NOT_FOUND" reliably. | Configurable via `OPENAI_CHAT_MODEL`. |
 | Named conversations, each question scoped to all or selected documents | Separate topics stay separate, and "ask only these documents" is one click. Follow-up rewriting stays inside one conversation. | The scope is per question, not saved per conversation. |
 | AI overview per document | A summary and starter questions make a new upload immediately useful. It's generated from the document's own text, labelled "AI overview", and never fails the upload. | It's the one piece of model text shown without `[S#]` citations. It describes the document rather than answering a question, and the suggested questions go through the normal cited-answer path. |
+| Images read with a vision model, at upload | Charts and scans often hold the numbers people ask about. Reading them once at upload keeps answers fast and lets image text be cited like any passage. | Slower uploads (seconds per image) and extra model cost, so images per document are capped. Transcription can be wrong; the warning and the citation make that visible. Within a PDF page the image text goes after the page's text, not at the image's exact position. |
 | Extracted-text document viewer, not the original file | Originals are never stored ("delete means gone"), so the viewer shows the indexed text, page by page, and jumps to the cited passage. | No original layout or images in the viewer. |
 
 ## Deliberately not built (and why)
 
-- **OCR for scanned PDFs.** It's a different pipeline (Tesseract or a vision model), with quality and cost questions. Scans are rejected with a clear message instead of producing silent garbage.
+- **A dedicated OCR engine (e.g. Tesseract).** Scans are read by the same vision model as other images, which handles mixed text and figures. For large scanned archives, a cheaper OCR pass first would cut cost.
 - **Sharing documents between users or teams.** Isolation was the requirement. Sharing needs an ACL model, not a flag.
 - **Email verification.** Password reset and Google sign-in are built; confirming an email address at signup isn't. Accounts work immediately after signup.
 - **Reading or answering from old versions.** Users explicitly said answers must not come from old versions, so old chunks are deleted rather than archived. Version history shows metadata (number, date, size, status) only.
@@ -176,7 +184,8 @@ Code map: `apps/api/src/ingest/` (parse, chunk, pipeline) · `apps/api/src/rag/`
 3. **Citation-faithfulness gap.** A citation proves the passage was retrieved, not that it supports the sentence. A model can attach a real `[S1]` to an unsupported claim. The highlighted supporting sentence makes this easier to spot, but it's a word-overlap heuristic, not a check. Next step: an entailment check per sentence (a second, cheap LLM pass or an NLI model).
 4. **Third-party data handling.** Document text is sent to OpenAI. For truly sensitive corpora that needs zero-data-retention or a self-hosted model, and the privacy page must say so.
 5. **No durable job queue, and per-instance rate limits.** On serverless, the in-memory rate limiter counts per instance, and indexing has no retries. Real traffic needs a queue (e.g. pg-boss or Vercel Queues), a shared rate limiter (Postgres or Redis) and per-user quotas on uploads and LLM spend.
-6. **Upload size on the hosted version.** Vercel limits function request bodies to 4.5 MB, so the hosted app caps uploads at 4 MB. Long PDFs are often bigger. The fix is a direct-to-storage upload (e.g. Vercel Blob with a signed URL), with the blob deleted right after parsing so "delete means gone" still holds.
+6. **Misread images.** A vision model can misread a number in a chart or a blurred scan, and the answer would then cite a wrong figure. Mitigations: the "read by AI" warning on the document, `[Image]` on every cited image passage, and the instruction never to estimate unprinted values. Next step: show the original image next to its text, which means keeping image crops (and deleting them with the document).
+7. **Upload size on the hosted version.** Vercel limits function request bodies to 4.5 MB, so the hosted app caps uploads at 4 MB. Long PDFs are often bigger. The fix is a direct-to-storage upload (e.g. Vercel Blob with a signed URL), with the blob deleted right after parsing so "delete means gone" still holds.
 
 ---
 

@@ -92,3 +92,39 @@ test("highlight picks the passage sentence that supports the claim, weighting fi
   assert.equal(c2.length, 2);
   assert.equal(bestSupportingSentence(table, c2), "| East | 311 | 254 | 887 | 945 |");
 });
+
+// ---------------------------------------------------------------- images
+
+const { toLines, imageSize, bigEnough, rawToJpeg } = await import("../ingest/images.js");
+
+test("image text becomes lines: first line marked, markdown tables kept as one table", () => {
+  let id = 0;
+  const lines = toLines("Q3 revenue\n| Region | $m |\n|---|---|\n| West | 1.59 |\nWest is highest.", 4, () => ++id);
+  assert.equal(lines[0]!.text, "[Image] Q3 revenue");
+  assert.deepEqual(
+    lines.filter((l) => l.kind === "table").map((l) => [l.text, l.tableId]),
+    [["| Region | $m |", 1], ["| West | 1.59 |", 1]],
+  );
+  assert.ok(lines.every((l) => l.page === 4));
+  assert.equal(lines.at(-1)!.text, "West is highest.");
+});
+
+test("image that starts with a table still gets the [Image] marker", () => {
+  const lines = toLines("| a | b |\n| 1 | 2 |", null, () => 1);
+  assert.equal(lines[0]!.text, "[Image]");
+  assert.equal(lines.length, 3);
+});
+
+test("small images (icons, logos) are skipped", () => {
+  assert.equal(bigEnough(64, 64), false);
+  assert.equal(bigEnough(900, 40), false);
+  assert.equal(bigEnough(900, 560), true);
+});
+
+test("raw RGB pixels encode to a JPEG whose header reports the right size", () => {
+  const w = 300, h = 200;
+  const jpg = rawToJpeg({ width: w, height: h, kind: 2, data: new Uint8Array(w * h * 3).fill(200) })!;
+  assert.deepEqual(imageSize(jpg), { width: 300, height: 200 });
+  const big = rawToJpeg({ width: 3200, height: 1000, kind: 2, data: new Uint8Array(3200 * 1000 * 3) })!;
+  assert.deepEqual(imageSize(big), { width: 1600, height: 500 });
+});
