@@ -114,10 +114,14 @@ could have shown:
 - **Checked against images it couldn't cheat on.** The test files carry their key facts only as pixels: a bar
   chart, a fully scanned receipt and an org chart inside a Word file. All three questions were answered and
   cited, and the logo on every page was skipped.
-- **A misread number, caught by reading the output.** In the chart's transcript the model wrote one value as
-  "¹.59" next to the title, though it listed "West: 1.59" correctly below. The answer was right, but it's the
-  kind of error that could make one wrong. That's why every document with image text carries a "read by AI,
-  check figures" warning, and why it's listed as a product risk.
+- **A wrong answer, caught on the live site.** Asked "Who leads customer support at Lumen?", the deployed app
+  answered "Sara Thomas" (it's Kabir Das), with a citation. The first image prompt made the org chart come out as a
+  flat list of lines, "name, title, name, title…", which lost which title belonged to which name; the answer model
+  then paired them wrongly. The same question had passed locally, so one passing run proved little. Fix: the prompt
+  now asks the vision model to decide the image type first, keep each box's text on one line, and write every
+  connection as a sentence naming both ends. The question then passed twice locally and on the live site.
+- **A false alarm.** A stray "¹.59" next to the chart title looked like a misread number. It was my test chart:
+  the West bar's label was drawn on top of the title. The transcription was faithful.
 - **Kept the tests runnable.** The first layout put the vision call in the same module as the pure image helpers,
   which the unit tests import without API keys. They were split: `images.ts` (decoding, sizing, lines) and
   `imageText.ts` (the model call).
