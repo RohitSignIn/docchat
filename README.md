@@ -5,7 +5,6 @@ from** (document, version, page, section and the exact passage). If your documen
 answer, DocChat **says so instead of guessing**.
 
 - **Live:** **https://docchat.bhagwansingh.dev** (sign up with email, or continue with Google; uploads up to 4 MB on the hosted version).
-  The original `https://docchat-virallens.vercel.app` address still works.
 - **Stack:** TypeScript everywhere · Next.js 16 + Tailwind 4 (web) · Express 5 (API) · Postgres + pgvector ·
   OpenAI `text-embedding-3-small` (embeddings) + `gpt-4.1-mini` (answers)
 
@@ -44,7 +43,7 @@ Production build: `npm run build && npm start` (Next.js on `$PORT`, API private 
 
 | Project | Root | What it is | Env |
 |---|---|---|---|
-| `docchat-virallens` | `apps/web` | Next.js, served on `docchat.bhagwansingh.dev`. The browser only talks to this origin. | `API_URL` = the API project URL, `NEXT_PUBLIC_MAX_UPLOAD_MB=4` |
+| web app | `apps/web` | Next.js, served on `docchat.bhagwansingh.dev`. The browser only talks to this origin. | `API_URL` = the API project URL, `NEXT_PUBLIC_MAX_UPLOAD_MB=4` |
 | `docchat-api` | `apps/api` | Express exported as one Vercel Function (`src/app.ts`) | `DATABASE_URL` (Neon), `OPENAI_API_KEY`, `JWT_SECRET`, `COOKIE_SECURE=true`, `MAX_UPLOAD_MB=4`, `APP_URL` (the public web address, used for reset links and the Google callback), `GOOGLE_CLIENT_ID`/`GOOGLE_CLIENT_SECRET`, `RESEND_API_KEY`/`MAIL_FROM` |
 
 Reset emails are sent through Resend from `no-reply@mail.bhagwansingh.dev` (a sending subdomain, so the main domain's mail reputation is untouched).

@@ -4,7 +4,7 @@ This is a running log kept during the build, not reconstructed afterwards.
 
 ## Setup
 - **Tool:** Claude Code (desktop app, Claude Opus model) as the main pair-programmer. I gave it the full
-  take-home brief, made the product and architecture calls, reviewed diffs, and tested against real documents.
+  product brief, made the product and architecture calls, reviewed diffs, and tested against real documents.
 - **Repo instructions:** [`CLAUDE.md`](CLAUDE.md). It encodes the six user needs as non-negotiable rules
   ("never return uncited model text", "every query filters by user_id from the JWT", "retrieval reads only
   `current_version_id`", …). Any later AI edit is checked against them, so a refactor can't quietly weaken

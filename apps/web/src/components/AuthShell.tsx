@@ -88,7 +88,7 @@ export function AuthShell({
         <p className="mt-2 text-center text-xs text-stone-400">
           Built by Bhagwan Singh ·{" "}
           <a
-            href="https://github.com/RohitSignIn/docchat-virallens"
+            href="https://github.com/RohitSignIn/docchat"
             target="_blank"
             rel="noreferrer"
             className="whitespace-nowrap font-medium text-stone-500 hover:text-stone-800 hover:underline"

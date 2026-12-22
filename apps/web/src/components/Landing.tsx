@@ -4,7 +4,7 @@ import { RevealObserver, ScrollHeader } from "./LandingMotion";
 
 /** Public home page for signed-out visitors. Server-rendered; works in light and dark mode. */
 
-const REPO = "https://github.com/RohitSignIn/docchat-virallens";
+const REPO = "https://github.com/RohitSignIn/docchat";
 
 export function Landing() {
   return (

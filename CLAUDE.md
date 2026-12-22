@@ -1,6 +1,6 @@
 # CLAUDE.md — instructions for AI coding assistants on this repo
 
-This is "DocChat", a chat-with-your-documents RAG app (Virallens take-home).
+This is "DocChat", a chat-with-your-documents RAG app.
 Monorepo: `apps/api` (Express 5 + TypeScript) and `apps/web` (Next.js + Tailwind).
 
 ## Non-negotiables (product requirements — do not weaken these when editing)
